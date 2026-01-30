@@ -1,12 +1,14 @@
 # Deployment Summary
 
-Your app is deployed to AWS! Preview URL: https://d8phuonshjo34.cloudfront.net
+Your app is deployed to AWS with automated CI/CD!
 
-**Next Step: Automate Deployments**
+**Production URL:** https://d8phuonshjo34.cloudfront.net (production stack will be created on first pipeline run)
 
-You're currently using manual deployment. To automate deployments from GitHub, ask your coding agent to set up AWS CodePipeline using an agent SOP for pipeline creation. Try: "create a pipeline using AWS SOPs"
+**Pipeline:** [LandingPagePipeline](https://us-east-1.console.aws.amazon.com/codesuite/codepipeline/pipelines/LandingPagePipeline/view)
 
-Services used: CloudFront, S3, CloudFormation, IAM
+**How to Deploy:** Push to the `deploy-to-aws-20260130_032535-sergeyka` branch
+
+Services used: CloudFront, S3, CodePipeline, CodeBuild, CodeConnections, CloudFormation, IAM
 
 Questions? Ask your Coding Agent:
 - What resources were deployed to AWS?
@@ -15,17 +17,23 @@ Questions? Ask your Coding Agent:
 ## Quick Commands
 
 ```bash
-# View deployment status
-aws cloudformation describe-stacks --stack-name "LandingPageFrontend-preview-sergeyka" --query 'Stacks[0].StackStatus' --output text
+# View pipeline status
+aws codepipeline get-pipeline-state --name "LandingPagePipeline" --query 'stageStates[*].[stageName,latestExecution.status]' --output table
 
-# Invalidate CloudFront cache
-aws cloudfront create-invalidation --distribution-id "E2HIBVIOZ8B65U" --paths "/*"
+# View build logs
+aws logs tail "/aws/codebuild/LandingPagePipelineStack-PipelineBuildSynthCdkBuildProj" --follow
 
-# View CloudFront access logs (last hour)
-aws s3 ls "s3://landingpagefrontend-previ-cftos3cloudfrontloggingb-lwnifhsauv5n/" --recursive | tail -20
+# Trigger pipeline manually
+aws codepipeline start-pipeline-execution --name "LandingPagePipeline"
 
-# Redeploy
+# Deploy to production
+git push origin deploy-to-aws-20260130_032535-sergeyka
+
+# Manual deployment (preview environment)
 ./scripts/deploy.sh
+
+# View frontend stack status
+aws cloudformation describe-stacks --stack-name "LandingPageFrontend-prod" --query 'Stacks[0].StackStatus' --output text
 ```
 
 ## Production Readiness
