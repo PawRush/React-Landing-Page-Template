@@ -1,0 +1,3 @@
+# Ignore script outputs
+*.log
+outputs.json
