@@ -27,22 +27,12 @@ export class FrontendStack extends cdk.Stack {
     // Create S3 bucket for hosting the React application
     const websiteBucket = new s3.Bucket(this, 'WebsiteBucket', {
       bucketName: `${bucketNameSuffix}-bucket`,
-      websiteIndexDocument: 'index.html',
-      websiteErrorDocument: 'index.html', // SPA routing - redirect errors to index.html
-      publicReadAccess: false, // CloudFront will access via OAC
+      publicReadAccess: false,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      removalPolicy: cdk.RemovalPolicy.DESTROY, // Allow bucket deletion when stack is destroyed
-      autoDeleteObjects: true, // Automatically delete objects when bucket is destroyed
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
       encryption: s3.BucketEncryption.S3_MANAGED,
       versioned: false,
-      cors: [
-        {
-          allowedMethods: [s3.HttpMethods.GET, s3.HttpMethods.HEAD],
-          allowedOrigins: ['*'],
-          allowedHeaders: ['*'],
-          maxAge: 3000,
-        },
-      ],
     });
 
     // Create Origin Access Control (OAC) for secure S3 access
@@ -115,14 +105,15 @@ function handler(event) {
       defaultRootObject: 'index.html',
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       comment: `CloudFront distribution for ${deploymentId}`,
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_100, // Use only North America and Europe
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
     });
 
     // Get the CloudFront distribution's L1 construct to modify OAC
     const cfnDistribution = distribution.node.defaultChild as cloudfront.CfnDistribution;
     
-    // Update the origin to use OAC instead of OAI
+    // Update the origin to use OAC
     cfnDistribution.addPropertyOverride('DistributionConfig.Origins.0.OriginAccessControlId', oac.attrId);
+    cfnDistribution.addPropertyOverride('DistributionConfig.Origins.0.DomainName', websiteBucket.bucketRegionalDomainName);
     cfnDistribution.addPropertyOverride('DistributionConfig.Origins.0.S3OriginConfig.OriginAccessIdentity', '');
 
     // Grant CloudFront access to S3 bucket via bucket policy
@@ -144,14 +135,8 @@ function handler(event) {
       sources: [s3deploy.Source.asset(buildPath)],
       destinationBucket: websiteBucket,
       distribution: distribution,
-      distributionPaths: ['/*'], // Invalidate all paths after deployment
-      prune: true, // Remove files from S3 that are not in the source
-      cacheControl: [
-        // Cache static assets with hash in filename for 1 year
-        s3deploy.CacheControl.setPublic(),
-        s3deploy.CacheControl.maxAge(cdk.Duration.days(365)),
-        s3deploy.CacheControl.immutable(),
-      ],
+      distributionPaths: ['/*'],
+      prune: true,
       metadata: {
         'deployment-id': deploymentId,
         'deployed-at': new Date().toISOString(),
