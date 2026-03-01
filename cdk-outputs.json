@@ -1,0 +1,9 @@
+{
+  "React-Landing-Page-Template-1772382836-Stack": {
+    "BucketArn": "arn:aws:s3:::react-landing-page-template-1772382836",
+    "CloudFrontURL": "https://d2v0vx81hk5vb7.cloudfront.net",
+    "BucketName": "react-landing-page-template-1772382836",
+    "DistributionId": "E3EMVAQT1LTAMX",
+    "DistributionDomainName": "d2v0vx81hk5vb7.cloudfront.net"
+  }
+}
