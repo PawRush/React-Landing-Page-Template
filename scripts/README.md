@@ -1,379 +1,358 @@
 # Deployment Scripts
 
-This directory contains automated deployment and management scripts for the React Landing Page Template.
+This directory contains automation scripts for deploying, managing, and destroying the React Landing Page on AWS.
 
-## 📋 Available Scripts
+## 📁 Scripts Overview
 
-### 🚀 deploy.sh - Main Deployment Script
+### 🚀 deploy.sh
+**Main deployment script** - Automates the complete deployment process.
 
-Complete deployment automation including build, bootstrap, and deploy.
+**What it does:**
+- ✅ Checks prerequisites (Node.js, AWS CLI, credentials)
+- ✅ Builds the React application
+- ✅ Compiles CDK infrastructure (TypeScript → JavaScript)
+- ✅ Bootstraps CDK (if needed)
+- ✅ Synthesizes CloudFormation template
+- ✅ Deploys stack to AWS
+- ✅ Displays deployment outputs (CloudFront URL)
 
 **Usage:**
 ```bash
-./scripts/deploy.sh [OPTIONS]
-```
-
-**Options:**
-- `-h, --help` - Show help message
-- `-s, --skip-build` - Skip React build step (use existing build)
-- `-b, --force-bootstrap` - Force CDK bootstrap even if already done
-- `-n, --no-approval` - Skip manual approval prompts
-- `-v, --verbose` - Enable verbose output
-- `--skip-bootstrap-check` - Skip checking if bootstrap is needed
-
-**Examples:**
-```bash
-# Full deployment (recommended for first time)
+# Full deployment
 ./scripts/deploy.sh
 
-# Quick redeploy without rebuilding
-./scripts/deploy.sh --skip-build --no-approval
+# Skip build (if already built)
+./scripts/deploy.sh --skip-build
 
-# Force bootstrap and deploy
-./scripts/deploy.sh --force-bootstrap
+# Skip bootstrap (if already done)
+./scripts/deploy.sh --skip-bootstrap
 
-# Verbose deployment
+# Use specific AWS profile
+./scripts/deploy.sh --profile production
+
+# Deploy to specific region
+./scripts/deploy.sh --region us-west-2
+
+# Verbose output
 ./scripts/deploy.sh --verbose
+
+# Show help
+./scripts/deploy.sh --help
 ```
 
-**What it does:**
-1. ✅ Checks prerequisites (Node.js, AWS CLI, CDK, credentials)
-2. ✅ Builds React application (`yarn build`)
-3. ✅ Installs CDK dependencies
-4. ✅ Bootstraps CDK (if needed)
-5. ✅ Synthesizes CloudFormation template
-6. ✅ Deploys stack to AWS
-7. ✅ Displays outputs and application URL
+**Time:** 15-25 minutes (first deployment), 5-10 minutes (updates)
 
 ---
 
-### 🔄 update.sh - Quick Update Script
-
-Fast redeployment after code changes. Optimized for frequent updates.
-
-**Usage:**
-```bash
-./scripts/update.sh
-```
-
-**What it does:**
-- Rebuilds the React application
-- Skips bootstrap check (faster)
-- Deploys without approval prompts
-- Perfect for iterative development
-
-**Use case:**
-```bash
-# Make changes to your React code
-vim src/App.js
-
-# Quick redeploy
-./scripts/update.sh
-```
-
----
-
-### 📊 status.sh - Status Check Script
-
-Check deployment status and retrieve information.
-
-**Usage:**
-```bash
-./scripts/status.sh
-```
+### 📊 check-status.sh
+**Status monitoring script** - Checks the deployment status and health.
 
 **What it shows:**
-- ✅ AWS account and region
-- ✅ Stack deployment status
-- ✅ Stack outputs (CloudFront URL, bucket name, etc.)
-- ✅ Application URL with accessibility test
-- ✅ List of all stack resources
-- ✅ Resource status
-
-**Example output:**
-```
-📊 DEPLOYMENT STATUS
-Account: 123456789012
-Region: us-east-1
-Stack: React-Landing-Page-Template-1772211286-Stack
-
-✓ Stack Status: UPDATE_COMPLETE
-
-📤 STACK OUTPUTS
-DistributionUrl: https://d1234567890.cloudfront.net
-BucketName: react-landing-page-template-1772211286-website
-...
-
-🌐 APPLICATION URL
-Application URL: https://d1234567890.cloudfront.net
-✓ Application is accessible
-```
-
----
-
-### 🗑️ destroy.sh - Resource Cleanup Script
-
-Safely remove all AWS resources created by the stack.
+- CloudFormation stack status
+- CloudFront distribution status
+- S3 bucket contents
+- Stack outputs (URLs, IDs)
 
 **Usage:**
 ```bash
-./scripts/destroy.sh
+# Check status
+./scripts/check-status.sh
+
+# With specific profile
+./scripts/check-status.sh --profile production
+
+# Specific region
+./scripts/check-status.sh --region us-west-2
 ```
 
-**Safety features:**
-- ⚠️ Requires double confirmation
-- ⚠️ Shows all resources to be deleted
-- ⚠️ Type "DESTROY" to confirm
-
-**What it removes:**
-- S3 bucket and all contents
-- CloudFront distribution
-- CloudFront Function
-- Origin Access Control
-- Security headers policy
-- IAM roles and policies
-
-**⚠️ WARNING:** This action cannot be undone!
+**Time:** < 10 seconds
 
 ---
 
-## 🔧 Prerequisites
+### 🗑️ destroy.sh
+**Stack destruction script** - Safely removes all AWS resources.
 
-All scripts require:
+**What it deletes:**
+- ❌ CloudFormation stack
+- ❌ S3 bucket (all contents)
+- ❌ CloudFront distribution
+- ❌ Origin Access Control
+- ❌ CloudFront Function
+- ❌ Security Headers Policy
+- ❌ All associated resources
 
-- **Node.js** (v14+) - [Download](https://nodejs.org/)
-- **npm or Yarn** - Package manager
-- **AWS CLI** - [Installation Guide](https://aws.amazon.com/cli/)
-- **AWS CDK** - Install with: `npm install -g aws-cdk`
-- **AWS Credentials** - Configure with: `aws configure`
-
-### Verify Prerequisites
-
+**Usage:**
 ```bash
-node --version
-npm --version
-aws --version
-cdk --version
-aws sts get-caller-identity
+# Interactive (prompts for confirmation)
+./scripts/destroy.sh
+
+# Force destruction (no prompt)
+./scripts/destroy.sh --force
+
+# With specific profile
+./scripts/destroy.sh --profile production
+
+# Show help
+./scripts/destroy.sh --help
 ```
+
+**⚠️ WARNING:** This is irreversible! All data will be permanently deleted.
+
+**Time:** 10-15 minutes
 
 ---
 
-## 📖 Common Workflows
+## 🔧 Common Scenarios
 
 ### First-Time Deployment
-
 ```bash
-# 1. Configure AWS credentials
-aws configure
-
-# 2. Deploy everything
+# 1. Deploy everything
 ./scripts/deploy.sh
 
-# 3. Check status
-./scripts/status.sh
+# 2. Check status
+./scripts/check-status.sh
+
+# 3. Visit the CloudFront URL from outputs
 ```
 
-### Update After Code Changes
-
+### Update Existing Deployment
 ```bash
-# Make your changes
-vim src/components/MyComponent.js
+# 1. Make changes to your React app
+# 2. Deploy (build + update)
+./scripts/deploy.sh
 
-# Quick update deployment
-./scripts/update.sh
+# Or skip build if not needed
+./scripts/deploy.sh --skip-build --skip-bootstrap
 ```
 
-### Check Current Status
-
+### Check Deployment Health
 ```bash
-./scripts/status.sh
+./scripts/check-status.sh
 ```
 
-### Complete Cleanup
-
+### Remove Deployment
 ```bash
+# With confirmation prompt
 ./scripts/destroy.sh
+
+# Skip confirmation (use with caution!)
+./scripts/destroy.sh --force
+```
+
+---
+
+## 🔐 AWS Profile & Region
+
+All scripts support `--profile` and `--region` flags:
+
+```bash
+# Use production profile
+./scripts/deploy.sh --profile production
+
+# Deploy to eu-west-1
+./scripts/deploy.sh --region eu-west-1
+
+# Combine both
+./scripts/deploy.sh --profile prod --region ap-southeast-1
+```
+
+---
+
+## 📋 Prerequisites
+
+Before running any script, ensure you have:
+
+✅ **Node.js 18+**
+```bash
+node --version
+```
+
+✅ **npm or yarn**
+```bash
+npm --version
+# or
+yarn --version
+```
+
+✅ **AWS CLI configured**
+```bash
+aws --version
+aws configure list
+```
+
+✅ **Valid AWS credentials**
+```bash
+aws sts get-caller-identity
 ```
 
 ---
 
 ## 🎯 Deployment Configuration
 
-All scripts use the following configuration:
+All scripts use the same deployment configuration:
 
-**Deployment ID:** `React-Landing-Page-Template-1772211286`  
-**Stack Name:** `React-Landing-Page-Template-1772211286-Stack`  
-**S3 Bucket:** `react-landing-page-template-1772211286-website`
-
-This ensures no conflicts with other deployments.
-
----
-
-## ⏱️ Typical Deployment Times
-
-| Operation | Time | Notes |
-|-----------|------|-------|
-| First deployment | 10-15 min | Includes CloudFront distribution setup |
-| Update deployment | 3-5 min | Faster cache invalidation only |
-| Build only | 1-2 min | React compilation |
-| Bootstrap (first time) | 2-3 min | One-time per account/region |
-| Destroy | 5-10 min | CloudFront takes longest to delete |
+- **Deployment ID:** `React-Landing-Page-Template-1772444667`
+- **Stack Name:** `React-Landing-Page-Template-1772444667-Stack`
+- **S3 Bucket:** `react-landing-page-template-1772444667-website`
+- **Framework:** React (Create React App)
+- **Build Output:** `build/`
+- **Infrastructure:** `infra/`
 
 ---
 
-## 🐛 Troubleshooting
+## 📊 Script Output
 
-### Script Permission Denied
+### deploy.sh output includes:
+```
+✓ Prerequisites check
+✓ Dependency installation status
+✓ Build completion status
+✓ CDK compilation status
+✓ Bootstrap status (if applicable)
+✓ CloudFormation synthesis
+✓ Deployment progress
+✓ Stack outputs (CloudFront URL, bucket name, etc.)
+✓ Total deployment time
+```
 
+### check-status.sh output includes:
+```
+✓ Stack status and creation time
+✓ Stack outputs (URLs, IDs)
+✓ CloudFront distribution status
+✓ S3 bucket file count and size
+```
+
+### destroy.sh output includes:
+```
+✓ Resources to be deleted
+✓ Confirmation prompt
+✓ Destruction progress
+✓ Cleanup confirmation
+```
+
+---
+
+## 🚨 Troubleshooting
+
+### Script won't execute
 ```bash
+# Make scripts executable
 chmod +x scripts/*.sh
 ```
 
-### AWS Credentials Not Found
-
+### AWS credentials not found
 ```bash
+# Configure AWS CLI
 aws configure
-# or
-export AWS_PROFILE=your-profile
+
+# Or use environment variables
+export AWS_ACCESS_KEY_ID=your_key
+export AWS_SECRET_ACCESS_KEY=your_secret
+export AWS_DEFAULT_REGION=us-east-1
 ```
 
-### CDK Not Bootstrapped
-
+### CDK bootstrap needed
 ```bash
+# Bootstrap CDK (only needed once per account/region)
 cd infra
 npx cdk bootstrap
 ```
 
-### Build Directory Not Found
-
+### Build fails
 ```bash
-# Build the app first
+# Install dependencies
+yarn install
+
+# Clean and rebuild
+rm -rf build/ node_modules/
+yarn install
 yarn build
-# or
-./scripts/deploy.sh
 ```
 
-### Stack Already Exists Error
-
-If you get a stack already exists error:
+### Deployment fails
 ```bash
-# Check status first
-./scripts/status.sh
-
-# Update existing stack
-./scripts/update.sh
-
-# Or destroy and redeploy
-./scripts/destroy.sh
-./scripts/deploy.sh
-```
-
----
-
-## 📝 Environment Variables
-
-Scripts support the following environment variables:
-
-```bash
-# Use specific AWS profile
-export AWS_PROFILE=production
-
-# Override default region
-export AWS_REGION=us-west-2
-
-# CDK environment
-export CDK_DEFAULT_ACCOUNT=123456789012
-export CDK_DEFAULT_REGION=us-east-1
-```
-
-**Example:**
-```bash
-AWS_PROFILE=production ./scripts/deploy.sh
-```
-
----
-
-## 🔒 Security Notes
-
-- Scripts use your AWS credentials from AWS CLI configuration
-- No credentials are stored in the scripts
-- All resources are created with proper IAM policies
-- S3 buckets are private by default
-- HTTPS-only CloudFront distributions
-
----
-
-## 💡 Tips & Best Practices
-
-### 1. Test in Development First
-
-```bash
-# Use a dev profile
-AWS_PROFILE=dev ./scripts/deploy.sh
-```
-
-### 2. Use Verbose Mode for Debugging
-
-```bash
+# Check verbose output
 ./scripts/deploy.sh --verbose
+
+# Check AWS CloudFormation console
+aws cloudformation describe-stack-events --stack-name React-Landing-Page-Template-1772444667-Stack
 ```
 
-### 3. Skip Build for Infrastructure-Only Changes
+---
 
-```bash
-# When only CDK code changed
-./scripts/deploy.sh --skip-build
+## 🔄 CI/CD Integration
+
+These scripts are designed to work in CI/CD pipelines:
+
+### GitHub Actions Example
+```yaml
+- name: Deploy to AWS
+  run: ./scripts/deploy.sh --skip-bootstrap
+  env:
+    AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    AWS_DEFAULT_REGION: us-east-1
 ```
 
-### 4. Check Status Before Deploying
-
-```bash
-./scripts/status.sh
+### GitLab CI Example
+```yaml
+deploy:
+  script:
+    - ./scripts/deploy.sh --skip-bootstrap
+  only:
+    - main
 ```
 
-### 5. Regular Updates
+---
 
-```bash
-# Use update.sh for frequent deployments
-./scripts/update.sh
-```
+## 💰 Cost Considerations
+
+Running these scripts will incur AWS costs:
+
+**Typical costs (per month):**
+- S3 Storage: $0.10 - $0.50
+- CloudFront: $1 - $30
+- Data Transfer: $0.50 - $25
+
+**Total:** ~$2-$60/month depending on traffic
+
+**Free Tier:** New AWS accounts get 12 months of free tier which covers most development/testing.
 
 ---
 
 ## 📚 Additional Resources
 
-- [AWS CDK Documentation](https://docs.aws.amazon.com/cdk/)
-- [CloudFormation User Guide](https://docs.aws.amazon.com/cloudformation/)
-- [Main README](../README.md)
-- [Infrastructure README](../infra/README.md)
-- [Quick Start Guide](../infra/QUICK_START.md)
+- **CDK Documentation:** https://docs.aws.amazon.com/cdk/
+- **CloudFront Pricing:** https://aws.amazon.com/cloudfront/pricing/
+- **S3 Pricing:** https://aws.amazon.com/s3/pricing/
+- **AWS CLI Configuration:** https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html
 
 ---
 
-## 🆘 Getting Help
+## 🆘 Support
 
 If you encounter issues:
 
-1. Check the error message carefully
-2. Run `./scripts/status.sh` to see current state
-3. Check AWS CloudFormation console for stack events
-4. Review CloudWatch logs
-5. Use `--verbose` flag for detailed output
+1. **Check verbose output:** `./scripts/deploy.sh --verbose`
+2. **Verify prerequisites:** All tools installed and configured
+3. **Check AWS Console:** CloudFormation events and logs
+4. **Review CDK docs:** https://docs.aws.amazon.com/cdk/
 
 ---
 
-## 📋 Script Maintenance
+## 📝 Script Maintenance
 
-Scripts are located in: `/tmp/deployment-agent-repos/React-Landing-Page-Template/scripts/`
+These scripts are configured for:
+- **Deployment ID:** `React-Landing-Page-Template-1772444667`
+- **Framework:** React (Create React App)
+- **Build Command:** `yarn build` or `npm run build`
+- **Build Output:** `build/` directory
 
-All scripts are:
-- ✅ Executable (`chmod +x`)
-- ✅ Self-documented with help messages
-- ✅ Error-handled with proper exit codes
-- ✅ Colored output for better readability
+If you need to modify these, update the variables at the top of each script.
 
 ---
 
-*Last updated: February 27, 2026*  
-*Deployment ID: React-Landing-Page-Template-1772211286*
+**Last Updated:** March 2026  
+**Version:** 1.0.0  
+**Deployment ID:** React-Landing-Page-Template-1772444667

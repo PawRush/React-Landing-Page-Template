@@ -1,576 +1,626 @@
 #!/bin/bash
 
 ################################################################################
-# Deployment Script for React Landing Page Template
+# Frontend Deployment Script
 # 
-# This script automates the complete deployment process:
-# 1. Build the React application
-# 2. Bootstrap AWS CDK (if needed)
-# 3. Deploy the CDK stack to AWS
+# This script automates the deployment of the React Landing Page to AWS using
+# AWS CDK with S3 and CloudFront.
 #
-# Deployment ID: React-Landing-Page-Template-1772211286
-# Stack Name: React-Landing-Page-Template-1772211286-Stack
+# Usage:
+#   ./scripts/deploy.sh [options]
+#
+# Options:
+#   --skip-build       Skip the React application build step
+#   --skip-bootstrap   Skip CDK bootstrap (if already bootstrapped)
+#   --profile NAME     Use specific AWS CLI profile
+#   --region REGION    Deploy to specific AWS region
+#   --help             Show this help message
+#
+# Requirements:
+#   - Node.js 18+ and npm/yarn
+#   - AWS CLI configured with credentials
+#   - AWS CDK CLI (will be installed if missing)
 ################################################################################
 
 set -e  # Exit on error
-set -o pipefail  # Exit on pipe failure
+set -u  # Exit on undefined variable
 
-# Color codes for output
+# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
+MAGENTA='\033[0;35m'
 CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 BOLD='\033[1m'
 
 # Deployment configuration
-DEPLOYMENT_ID="React-Landing-Page-Template-1772211286"
+DEPLOYMENT_ID="React-Landing-Page-Template-1772444667"
 STACK_NAME="${DEPLOYMENT_ID}-Stack"
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-INFRA_DIR="${REPO_ROOT}/infra"
-BUILD_DIR="${REPO_ROOT}/build"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+INFRA_DIR="${PROJECT_ROOT}/infra"
+BUILD_DIR="${PROJECT_ROOT}/build"
 
-# Flags
+# Default options
 SKIP_BUILD=false
-SKIP_BOOTSTRAP_CHECK=false
-FORCE_BOOTSTRAP=false
-NO_APPROVAL=false
+SKIP_BOOTSTRAP=false
+AWS_PROFILE=""
+AWS_REGION=""
 VERBOSE=false
 
 ################################################################################
 # Helper Functions
 ################################################################################
 
+# Print colored message
+print_message() {
+    local color=$1
+    shift
+    echo -e "${color}${*}${NC}"
+}
+
+# Print section header
 print_header() {
-    echo -e "\n${BOLD}${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo -e "${BOLD}${CYAN}$1${NC}"
-    echo -e "${BOLD}${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
+    echo ""
+    echo -e "${BOLD}${CYAN}═══════════════════════════════════════════════════════════════════${NC}"
+    echo -e "${BOLD}${CYAN}  $*${NC}"
+    echo -e "${BOLD}${CYAN}═══════════════════════════════════════════════════════════════════${NC}"
+    echo ""
 }
 
-print_success() {
-    echo -e "${GREEN}✓${NC} $1"
-}
-
-print_error() {
-    echo -e "${RED}✗${NC} $1" >&2
-}
-
-print_warning() {
-    echo -e "${YELLOW}⚠${NC} $1"
-}
-
-print_info() {
-    echo -e "${BLUE}ℹ${NC} $1"
-}
-
+# Print step
 print_step() {
-    echo -e "\n${BOLD}${YELLOW}▶${NC} ${BOLD}$1${NC}"
+    echo -e "${BLUE}▶ ${BOLD}$*${NC}"
 }
 
-print_substep() {
-    echo -e "  ${CYAN}→${NC} $1"
+# Print success
+print_success() {
+    echo -e "${GREEN}✓ $*${NC}"
+}
+
+# Print warning
+print_warning() {
+    echo -e "${YELLOW}⚠ $*${NC}"
+}
+
+# Print error and exit
+print_error() {
+    echo -e "${RED}✗ ERROR: $*${NC}" >&2
+    exit 1
+}
+
+# Print info
+print_info() {
+    echo -e "${CYAN}ℹ $*${NC}"
+}
+
+# Show spinner while running command
+with_spinner() {
+    local pid=$!
+    local spin='-\|/'
+    local i=0
+    while kill -0 $pid 2>/dev/null; do
+        i=$(( (i+1) %4 ))
+        printf "\r${CYAN}${spin:$i:1}${NC} "
+        sleep .1
+    done
+    printf "\r"
+}
+
+# Check if command exists
+command_exists() {
+    command -v "$1" >/dev/null 2>&1
 }
 
 ################################################################################
-# Usage Information
+# Usage and Help
 ################################################################################
 
-usage() {
-    cat << USAGE
-${BOLD}Deployment Script for React Landing Page Template${NC}
+show_usage() {
+    cat << EOF
+${BOLD}Frontend Deployment Script${NC}
 
 ${BOLD}USAGE:${NC}
-    $0 [OPTIONS]
+    ./scripts/deploy.sh [options]
 
 ${BOLD}OPTIONS:${NC}
-    -h, --help              Show this help message
-    -s, --skip-build        Skip the React build step
-    -b, --force-bootstrap   Force CDK bootstrap even if already bootstrapped
-    -n, --no-approval       Skip manual approval for deployment
-    -v, --verbose           Enable verbose output
-    --skip-bootstrap-check  Skip checking if bootstrap is needed
+    --skip-build         Skip the React application build step
+    --skip-bootstrap     Skip CDK bootstrap (if already bootstrapped)
+    --profile NAME       Use specific AWS CLI profile
+    --region REGION      Deploy to specific AWS region
+    --verbose            Show detailed output
+    --help               Show this help message
 
 ${BOLD}EXAMPLES:${NC}
-    # Full deployment (build + deploy)
-    $0
+    # Full deployment (build + bootstrap + deploy)
+    ./scripts/deploy.sh
 
-    # Deploy without rebuilding
-    $0 --skip-build
+    # Skip build if already built
+    ./scripts/deploy.sh --skip-build
 
-    # Deploy without approval prompt
-    $0 --no-approval
+    # Deploy with specific AWS profile
+    ./scripts/deploy.sh --profile production
 
-    # Force bootstrap and deploy
-    $0 --force-bootstrap
+    # Deploy to specific region
+    ./scripts/deploy.sh --region us-west-2
 
-    # Quick deploy (skip build, no approval)
-    $0 -s -n
+    # Skip bootstrap if already done
+    ./scripts/deploy.sh --skip-bootstrap
 
 ${BOLD}DEPLOYMENT INFO:${NC}
     Deployment ID:  ${DEPLOYMENT_ID}
     Stack Name:     ${STACK_NAME}
-    Repository:     ${REPO_ROOT}
-    Infra Dir:      ${INFRA_DIR}
-    Build Dir:      ${BUILD_DIR}
+    Framework:      React (Create React App)
+    Build Output:   ${BUILD_DIR}
+    Infrastructure: ${INFRA_DIR}
 
-${BOLD}ENVIRONMENT VARIABLES:${NC}
-    AWS_PROFILE     AWS profile to use (optional)
-    AWS_REGION      AWS region to deploy to (optional)
-    CDK_DEFAULT_ACCOUNT  AWS account ID (auto-detected)
-    CDK_DEFAULT_REGION   AWS region (auto-detected)
+${BOLD}REQUIREMENTS:${NC}
+    ✓ Node.js 18+
+    ✓ npm or yarn
+    ✓ AWS CLI configured
+    ✓ Valid AWS credentials
 
-USAGE
-    exit 0
+EOF
 }
 
 ################################################################################
 # Parse Command Line Arguments
 ################################################################################
 
-parse_args() {
+parse_arguments() {
     while [[ $# -gt 0 ]]; do
         case $1 in
-            -h|--help)
-                usage
-                ;;
-            -s|--skip-build)
+            --skip-build)
                 SKIP_BUILD=true
                 shift
                 ;;
-            -b|--force-bootstrap)
-                FORCE_BOOTSTRAP=true
+            --skip-bootstrap)
+                SKIP_BOOTSTRAP=true
                 shift
                 ;;
-            -n|--no-approval)
-                NO_APPROVAL=true
-                shift
+            --profile)
+                AWS_PROFILE="$2"
+                shift 2
                 ;;
-            -v|--verbose)
+            --region)
+                AWS_REGION="$2"
+                shift 2
+                ;;
+            --verbose)
                 VERBOSE=true
                 shift
                 ;;
-            --skip-bootstrap-check)
-                SKIP_BOOTSTRAP_CHECK=true
-                shift
+            --help|-h)
+                show_usage
+                exit 0
                 ;;
             *)
-                print_error "Unknown option: $1"
-                echo "Use --help for usage information"
-                exit 1
+                print_error "Unknown option: $1\nUse --help for usage information"
                 ;;
         esac
     done
 }
 
 ################################################################################
-# Pre-flight Checks
+# Validation Functions
 ################################################################################
 
 check_prerequisites() {
-    print_step "Checking prerequisites..."
+    print_header "Checking Prerequisites"
     
     local all_good=true
     
     # Check Node.js
-    if command -v node &> /dev/null; then
+    print_step "Checking Node.js..."
+    if command_exists node; then
         local node_version=$(node --version)
-        print_success "Node.js installed: ${node_version}"
+        print_success "Node.js found: ${node_version}"
     else
-        print_error "Node.js is not installed"
+        print_error "Node.js is not installed. Please install Node.js 18 or higher."
         all_good=false
     fi
     
-    # Check npm/yarn
-    if command -v yarn &> /dev/null; then
+    # Check npm or yarn
+    print_step "Checking package manager..."
+    if command_exists yarn; then
         local yarn_version=$(yarn --version)
-        print_success "Yarn installed: ${yarn_version}"
-    elif command -v npm &> /dev/null; then
+        print_success "Yarn found: ${yarn_version}"
+        PACKAGE_MANAGER="yarn"
+    elif command_exists npm; then
         local npm_version=$(npm --version)
-        print_success "npm installed: ${npm_version}"
+        print_success "npm found: ${npm_version}"
+        PACKAGE_MANAGER="npm"
     else
-        print_error "Neither npm nor yarn is installed"
+        print_error "Neither npm nor yarn is installed."
         all_good=false
     fi
     
     # Check AWS CLI
-    if command -v aws &> /dev/null; then
+    print_step "Checking AWS CLI..."
+    if command_exists aws; then
         local aws_version=$(aws --version 2>&1 | cut -d' ' -f1)
-        print_success "AWS CLI installed: ${aws_version}"
+        print_success "AWS CLI found: ${aws_version}"
     else
-        print_error "AWS CLI is not installed"
-        all_good=false
-    fi
-    
-    # Check CDK
-    if command -v cdk &> /dev/null; then
-        local cdk_version=$(cdk --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-        print_success "AWS CDK installed: ${cdk_version}"
-    else
-        print_error "AWS CDK is not installed"
-        print_info "Install with: npm install -g aws-cdk"
+        print_error "AWS CLI is not installed. Please install AWS CLI."
         all_good=false
     fi
     
     # Check AWS credentials
-    if aws sts get-caller-identity &> /dev/null; then
-        local account_id=$(aws sts get-caller-identity --query Account --output text)
-        local aws_region=$(aws configure get region || echo "us-east-1")
-        print_success "AWS credentials configured"
-        print_substep "Account ID: ${account_id}"
-        print_substep "Region: ${aws_region}"
+    print_step "Checking AWS credentials..."
+    local aws_cmd="aws sts get-caller-identity"
+    if [[ -n "$AWS_PROFILE" ]]; then
+        aws_cmd="$aws_cmd --profile $AWS_PROFILE"
+    fi
+    if [[ -n "$AWS_REGION" ]]; then
+        aws_cmd="$aws_cmd --region $AWS_REGION"
+    fi
+    
+    if $aws_cmd >/dev/null 2>&1; then
+        local account_id=$($aws_cmd --query Account --output text)
+        local user_arn=$($aws_cmd --query Arn --output text)
+        print_success "AWS credentials valid"
+        print_info "  Account: ${account_id}"
+        print_info "  Identity: ${user_arn}"
     else
-        print_error "AWS credentials are not configured"
+        print_error "AWS credentials are not configured or invalid."
         print_info "Run: aws configure"
         all_good=false
     fi
     
-    # Check if infra directory exists
-    if [[ -d "${INFRA_DIR}" ]]; then
-        print_success "Infrastructure directory found: ${INFRA_DIR}"
+    # Check project structure
+    print_step "Checking project structure..."
+    if [[ -d "$INFRA_DIR" ]]; then
+        print_success "Infrastructure directory found"
     else
         print_error "Infrastructure directory not found: ${INFRA_DIR}"
         all_good=false
     fi
     
-    if [[ "${all_good}" == false ]]; then
-        print_error "Prerequisites check failed. Please fix the issues above."
-        exit 1
+    if [[ -f "${PROJECT_ROOT}/package.json" ]]; then
+        print_success "package.json found"
+    else
+        print_error "package.json not found in project root"
+        all_good=false
     fi
     
-    echo ""
+    if [[ ! "$all_good" = true ]]; then
+        print_error "Prerequisites check failed. Please fix the issues above."
+    fi
+    
+    print_success "All prerequisites satisfied!"
+}
+
+check_infra_dependencies() {
+    print_step "Checking infrastructure dependencies..."
+    
+    cd "$INFRA_DIR"
+    
+    if [[ ! -d "node_modules" ]]; then
+        print_warning "Infrastructure dependencies not installed"
+        print_step "Installing CDK dependencies..."
+        npm install
+        print_success "CDK dependencies installed"
+    else
+        print_success "Infrastructure dependencies already installed"
+    fi
+    
+    cd "$PROJECT_ROOT"
 }
 
 ################################################################################
-# Build React Application
+# Build Functions
 ################################################################################
 
-build_react_app() {
-    if [[ "${SKIP_BUILD}" == true ]]; then
-        print_step "Skipping React build (--skip-build flag set)"
+build_application() {
+    if [[ "$SKIP_BUILD" = true ]]; then
+        print_header "Skipping Application Build"
+        print_warning "Build step skipped as requested"
         
         # Check if build directory exists
-        if [[ -d "${BUILD_DIR}" ]]; then
-            print_success "Using existing build directory: ${BUILD_DIR}"
-        else
-            print_error "Build directory does not exist: ${BUILD_DIR}"
-            print_info "Remove --skip-build flag to build the application"
-            exit 1
+        if [[ ! -d "$BUILD_DIR" ]]; then
+            print_error "Build directory not found: ${BUILD_DIR}\nCannot skip build when no build exists."
         fi
+        
+        print_info "Using existing build directory"
         return
     fi
     
-    print_step "Building React application..."
+    print_header "Building React Application"
     
-    cd "${REPO_ROOT}"
+    print_step "Cleaning previous build..."
+    rm -rf "$BUILD_DIR"
+    print_success "Previous build cleaned"
     
-    # Install dependencies if needed
-    if [[ ! -d "node_modules" ]]; then
-        print_substep "Installing dependencies..."
-        if command -v yarn &> /dev/null; then
-            yarn install
-        else
-            npm install
-        fi
+    print_step "Building application with ${PACKAGE_MANAGER}..."
+    print_info "This may take 30-60 seconds..."
+    
+    cd "$PROJECT_ROOT"
+    
+    if [[ "$VERBOSE" = true ]]; then
+        $PACKAGE_MANAGER run build
     else
-        print_substep "Dependencies already installed"
+        $PACKAGE_MANAGER run build > /dev/null 2>&1 &
+        with_spinner
+        wait $!
     fi
     
-    # Build the application
-    print_substep "Running build..."
-    if command -v yarn &> /dev/null; then
-        yarn build
+    if [[ -d "$BUILD_DIR" ]]; then
+        local file_count=$(find "$BUILD_DIR" -type f | wc -l)
+        local build_size=$(du -sh "$BUILD_DIR" | cut -f1)
+        print_success "Application built successfully!"
+        print_info "  Files: ${file_count}"
+        print_info "  Size: ${build_size}"
     else
-        npm run build
-    fi
-    
-    # Verify build output
-    if [[ -d "${BUILD_DIR}" ]]; then
-        local file_count=$(find "${BUILD_DIR}" -type f | wc -l | tr -d ' ')
-        local dir_size=$(du -sh "${BUILD_DIR}" | cut -f1)
-        print_success "Build completed successfully"
-        print_substep "Build directory: ${BUILD_DIR}"
-        print_substep "Files: ${file_count}"
-        print_substep "Size: ${dir_size}"
-    else
-        print_error "Build failed - output directory not found"
-        exit 1
-    fi
-    
-    echo ""
-}
-
-################################################################################
-# Install CDK Dependencies
-################################################################################
-
-install_cdk_dependencies() {
-    print_step "Installing CDK dependencies..."
-    
-    cd "${INFRA_DIR}"
-    
-    if [[ ! -f "package.json" ]]; then
-        print_error "package.json not found in ${INFRA_DIR}"
-        exit 1
-    fi
-    
-    print_substep "Running npm install..."
-    npm install
-    
-    print_success "CDK dependencies installed"
-    echo ""
-}
-
-################################################################################
-# Check if CDK Bootstrap is Needed
-################################################################################
-
-check_bootstrap_needed() {
-    if [[ "${SKIP_BOOTSTRAP_CHECK}" == true ]]; then
-        print_info "Skipping bootstrap check"
-        return 1  # Assume bootstrap is needed
-    fi
-    
-    print_step "Checking if CDK bootstrap is needed..."
-    
-    local account_id=$(aws sts get-caller-identity --query Account --output text)
-    local region=$(aws configure get region || echo "us-east-1")
-    
-    # Check if bootstrap stack exists
-    if aws cloudformation describe-stacks --stack-name CDKToolkit --region "${region}" &> /dev/null; then
-        print_success "CDK already bootstrapped in ${region}"
-        print_substep "Account: ${account_id}"
-        print_substep "Region: ${region}"
-        echo ""
-        return 0  # Bootstrap not needed
-    else
-        print_warning "CDK not bootstrapped in ${region}"
-        echo ""
-        return 1  # Bootstrap needed
+        print_error "Build failed - build directory not created"
     fi
 }
 
 ################################################################################
-# Bootstrap CDK
+# CDK Functions
 ################################################################################
 
 bootstrap_cdk() {
-    if [[ "${FORCE_BOOTSTRAP}" == true ]]; then
-        print_step "Bootstrapping CDK (forced)..."
+    if [[ "$SKIP_BOOTSTRAP" = true ]]; then
+        print_header "Skipping CDK Bootstrap"
+        print_warning "Bootstrap step skipped as requested"
+        print_info "Assuming CDK is already bootstrapped in this account/region"
+        return
+    fi
+    
+    print_header "Bootstrapping CDK"
+    
+    print_info "CDK Bootstrap creates necessary AWS resources for CDK deployments"
+    print_info "This is only needed once per account/region combination"
+    print_info "If already bootstrapped, this operation is idempotent (safe to re-run)"
+    
+    cd "$INFRA_DIR"
+    
+    local bootstrap_cmd="npx cdk bootstrap"
+    if [[ -n "$AWS_PROFILE" ]]; then
+        bootstrap_cmd="$bootstrap_cmd --profile $AWS_PROFILE"
+    fi
+    if [[ -n "$AWS_REGION" ]]; then
+        bootstrap_cmd="$bootstrap_cmd --region $AWS_REGION"
+    fi
+    
+    print_step "Running CDK bootstrap..."
+    
+    if [[ "$VERBOSE" = true ]]; then
+        $bootstrap_cmd
     else
-        if check_bootstrap_needed; then
-            return  # Already bootstrapped
+        $bootstrap_cmd > /tmp/cdk-bootstrap.log 2>&1
+    fi
+    
+    if [[ $? -eq 0 ]]; then
+        print_success "CDK bootstrapped successfully!"
+    else
+        print_error "CDK bootstrap failed. Check logs for details."
+        if [[ "$VERBOSE" != true ]]; then
+            cat /tmp/cdk-bootstrap.log
         fi
-        print_step "Bootstrapping CDK..."
     fi
     
-    cd "${INFRA_DIR}"
-    
-    print_substep "Running CDK bootstrap..."
-    print_info "This may take a few minutes on first run..."
-    
-    if [[ "${VERBOSE}" == true ]]; then
-        npx cdk bootstrap --verbose
-    else
-        npx cdk bootstrap
-    fi
-    
-    print_success "CDK bootstrap completed"
-    echo ""
+    cd "$PROJECT_ROOT"
 }
 
-################################################################################
-# Synthesize CDK Stack
-################################################################################
+compile_typescript() {
+    print_header "Compiling CDK Infrastructure"
+    
+    cd "$INFRA_DIR"
+    
+    print_step "Compiling TypeScript to JavaScript..."
+    
+    if [[ "$VERBOSE" = true ]]; then
+        npm run build
+    else
+        npm run build > /dev/null 2>&1
+    fi
+    
+    if [[ $? -eq 0 ]]; then
+        print_success "Infrastructure compiled successfully!"
+    else
+        print_error "TypeScript compilation failed"
+    fi
+    
+    cd "$PROJECT_ROOT"
+}
 
 synthesize_stack() {
-    print_step "Synthesizing CDK stack..."
+    print_header "Synthesizing CloudFormation Template"
     
-    cd "${INFRA_DIR}"
+    cd "$INFRA_DIR"
     
-    print_substep "Running CDK synth..."
+    print_step "Generating CloudFormation template..."
+    print_info "This validates the CDK code and generates AWS CloudFormation"
     
-    if [[ "${VERBOSE}" == true ]]; then
-        npx cdk synth --verbose
-    else
-        npx cdk synth > /dev/null
+    local synth_cmd="npx cdk synth"
+    if [[ -n "$AWS_PROFILE" ]]; then
+        synth_cmd="$synth_cmd --profile $AWS_PROFILE"
+    fi
+    if [[ -n "$AWS_REGION" ]]; then
+        synth_cmd="$synth_cmd --region $AWS_REGION"
     fi
     
-    # Check if template was generated
-    local template_file="${INFRA_DIR}/cdk.out/${STACK_NAME}.template.json"
-    if [[ -f "${template_file}" ]]; then
-        local template_size=$(du -h "${template_file}" | cut -f1)
-        print_success "Stack synthesized successfully"
-        print_substep "Template: ${template_file}"
-        print_substep "Size: ${template_size}"
+    if [[ "$VERBOSE" = true ]]; then
+        $synth_cmd
     else
-        print_error "Stack synthesis failed - template not generated"
-        exit 1
+        $synth_cmd > /tmp/cdk-synth.log 2>&1
     fi
     
-    echo ""
+    if [[ $? -eq 0 ]]; then
+        print_success "CloudFormation template synthesized!"
+        
+        if [[ -f "cdk.out/${STACK_NAME}.template.json" ]]; then
+            local resource_count=$(jq '.Resources | length' "cdk.out/${STACK_NAME}.template.json")
+            print_info "  Resources in stack: ${resource_count}"
+        fi
+    else
+        print_error "CDK synthesis failed"
+        if [[ "$VERBOSE" != true ]]; then
+            cat /tmp/cdk-synth.log
+        fi
+    fi
+    
+    cd "$PROJECT_ROOT"
 }
-
-################################################################################
-# Deploy CDK Stack
-################################################################################
 
 deploy_stack() {
-    print_step "Deploying CDK stack..."
+    print_header "Deploying CDK Stack to AWS"
     
-    cd "${INFRA_DIR}"
+    cd "$INFRA_DIR"
     
-    print_info "Stack: ${STACK_NAME}"
-    print_info "Deployment ID: ${DEPLOYMENT_ID}"
+    print_step "Deploying stack: ${STACK_NAME}"
+    print_info "This will create/update:"
+    print_info "  ✓ S3 bucket for static hosting"
+    print_info "  ✓ CloudFront distribution (this can take 15-20 minutes)"
+    print_info "  ✓ Origin Access Control (OAC)"
+    print_info "  ✓ CloudFront Function for URL rewriting"
+    print_info "  ✓ Security headers policy"
+    print_info "  ✓ All necessary policies and permissions"
+    echo ""
     
-    if [[ "${NO_APPROVAL}" == true ]]; then
-        print_substep "Deploying without approval..."
-        if [[ "${VERBOSE}" == true ]]; then
-            npx cdk deploy --require-approval never --verbose
-        else
-            npx cdk deploy --require-approval never
-        fi
-    else
-        print_warning "Manual approval may be required for security changes"
-        print_substep "Deploying..."
-        if [[ "${VERBOSE}" == true ]]; then
-            npx cdk deploy --verbose
-        else
-            npx cdk deploy
-        fi
+    local deploy_cmd="npx cdk deploy --require-approval never"
+    if [[ -n "$AWS_PROFILE" ]]; then
+        deploy_cmd="$deploy_cmd --profile $AWS_PROFILE"
+    fi
+    if [[ -n "$AWS_REGION" ]]; then
+        deploy_cmd="$deploy_cmd --region $AWS_REGION"
     fi
     
-    print_success "Stack deployed successfully"
+    print_warning "CloudFront distribution creation is slow - please be patient!"
     echo ""
+    
+    # Always show deploy output
+    $deploy_cmd
+    
+    if [[ $? -eq 0 ]]; then
+        print_success "Stack deployed successfully!"
+    else
+        print_error "Stack deployment failed"
+    fi
+    
+    cd "$PROJECT_ROOT"
 }
 
-################################################################################
-# Display Deployment Outputs
-################################################################################
-
-display_outputs() {
+get_stack_outputs() {
+    print_header "Deployment Outputs"
+    
+    cd "$INFRA_DIR"
+    
+    local outputs_cmd="npx cdk deploy --outputs-file ../cdk-outputs.json"
+    if [[ -n "$AWS_PROFILE" ]]; then
+        outputs_cmd="aws cloudformation describe-stacks --stack-name $STACK_NAME --profile $AWS_PROFILE"
+    else
+        outputs_cmd="aws cloudformation describe-stacks --stack-name $STACK_NAME"
+    fi
+    if [[ -n "$AWS_REGION" ]]; then
+        outputs_cmd="$outputs_cmd --region $AWS_REGION"
+    fi
+    
     print_step "Retrieving stack outputs..."
     
-    local account_id=$(aws sts get-caller-identity --query Account --output text)
-    local region=$(aws configure get region || echo "us-east-1")
+    local outputs=$($outputs_cmd --query 'Stacks[0].Outputs' 2>/dev/null)
     
-    # Get stack outputs
-    if aws cloudformation describe-stacks --stack-name "${STACK_NAME}" --region "${region}" &> /dev/null; then
-        print_success "Stack deployed successfully!"
-        echo ""
+    if [[ -n "$outputs" && "$outputs" != "null" ]]; then
+        echo "$outputs" | jq -r '.[] | "  \(.OutputKey): \(.OutputValue)"' 2>/dev/null || echo "$outputs"
         
-        print_header "DEPLOYMENT OUTPUTS"
-        
-        # Parse outputs
-        local outputs=$(aws cloudformation describe-stacks \
-            --stack-name "${STACK_NAME}" \
-            --region "${region}" \
-            --query 'Stacks[0].Outputs' \
-            --output json)
-        
-        if [[ -n "${outputs}" ]] && [[ "${outputs}" != "null" ]]; then
-            echo "${outputs}" | jq -r '.[] | "  \(.OutputKey): \(.OutputValue)"' || true
+        # Extract and highlight the distribution URL
+        local dist_url=$(echo "$outputs" | jq -r '.[] | select(.OutputKey=="DistributionUrl") | .OutputValue' 2>/dev/null)
+        if [[ -n "$dist_url" && "$dist_url" != "null" ]]; then
+            echo ""
+            print_success "Your application is deployed!"
+            echo ""
+            print_message "$GREEN" "${BOLD}🌐 Access your application at:${NC}"
+            print_message "$CYAN" "   ${BOLD}${dist_url}${NC}"
+            echo ""
         fi
-        
-        echo ""
-        print_header "ACCESS YOUR APPLICATION"
-        
-        # Get CloudFront URL
-        local cf_url=$(echo "${outputs}" | jq -r '.[] | select(.OutputKey=="DistributionUrl") | .OutputValue' 2>/dev/null || true)
-        if [[ -n "${cf_url}" ]] && [[ "${cf_url}" != "null" ]]; then
-            echo -e "  ${BOLD}${GREEN}🌐 Application URL:${NC} ${CYAN}${cf_url}${NC}"
-        fi
-        
-        echo ""
-        print_info "Note: CloudFront distribution may take 5-10 minutes to fully deploy"
-        print_info "DNS propagation may take additional time"
-        
     else
-        print_error "Could not retrieve stack outputs"
-        print_info "Check AWS Console for deployment details"
+        print_warning "Could not retrieve stack outputs"
+        print_info "You can view outputs with: aws cloudformation describe-stacks --stack-name $STACK_NAME"
     fi
     
-    echo ""
+    cd "$PROJECT_ROOT"
 }
 
 ################################################################################
-# Deployment Summary
-################################################################################
-
-print_summary() {
-    print_header "DEPLOYMENT SUMMARY"
-    
-    echo -e "  ${BOLD}Deployment ID:${NC} ${DEPLOYMENT_ID}"
-    echo -e "  ${BOLD}Stack Name:${NC} ${STACK_NAME}"
-    echo -e "  ${BOLD}Region:${NC} $(aws configure get region || echo 'us-east-1')"
-    echo -e "  ${BOLD}Account:${NC} $(aws sts get-caller-identity --query Account --output text)"
-    
-    echo ""
-    print_success "Deployment completed successfully! 🎉"
-    echo ""
-    
-    print_info "Next steps:"
-    echo "  1. Access your application using the CloudFront URL above"
-    echo "  2. Test the application functionality"
-    echo "  3. Configure custom domain (optional)"
-    echo "  4. Set up monitoring and alerts (optional)"
-    
-    echo ""
-}
-
-################################################################################
-# Error Handler
-################################################################################
-
-error_handler() {
-    local line_no=$1
-    echo ""
-    print_error "Deployment failed at line ${line_no}"
-    print_info "Check the error messages above for details"
-    exit 1
-}
-
-trap 'error_handler ${LINENO}' ERR
-
-################################################################################
-# Main Execution
+# Main Deployment Flow
 ################################################################################
 
 main() {
     # Parse command line arguments
-    parse_args "$@"
+    parse_arguments "$@"
     
-    # Print banner
-    print_header "AWS CDK DEPLOYMENT SCRIPT"
-    echo -e "  ${BOLD}Project:${NC} React Landing Page Template"
-    echo -e "  ${BOLD}Deployment ID:${NC} ${DEPLOYMENT_ID}"
-    echo -e "  ${BOLD}Stack Name:${NC} ${STACK_NAME}"
+    # Print deployment header
+    clear
+    echo ""
+    print_message "$MAGENTA" "${BOLD}╔════════════════════════════════════════════════════════════════════╗${NC}"
+    print_message "$MAGENTA" "${BOLD}║                                                                    ║${NC}"
+    print_message "$MAGENTA" "${BOLD}║           AWS CDK Frontend Deployment Script                       ║${NC}"
+    print_message "$MAGENTA" "${BOLD}║           React Landing Page Template                              ║${NC}"
+    print_message "$MAGENTA" "${BOLD}║                                                                    ║${NC}"
+    print_message "$MAGENTA" "${BOLD}╚════════════════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    print_info "Deployment ID: ${BOLD}${DEPLOYMENT_ID}${NC}"
+    print_info "Stack Name: ${BOLD}${STACK_NAME}${NC}"
+    if [[ -n "$AWS_PROFILE" ]]; then
+        print_info "AWS Profile: ${BOLD}${AWS_PROFILE}${NC}"
+    fi
+    if [[ -n "$AWS_REGION" ]]; then
+        print_info "AWS Region: ${BOLD}${AWS_REGION}${NC}"
+    fi
     echo ""
     
-    # Start deployment
+    # Deployment start time
     local start_time=$(date +%s)
     
     # Execute deployment steps
     check_prerequisites
-    build_react_app
-    install_cdk_dependencies
+    check_infra_dependencies
+    build_application
+    compile_typescript
     bootstrap_cdk
     synthesize_stack
     deploy_stack
-    display_outputs
+    get_stack_outputs
     
-    # Calculate duration
+    # Deployment end time
     local end_time=$(date +%s)
     local duration=$((end_time - start_time))
     local minutes=$((duration / 60))
     local seconds=$((duration % 60))
     
-    # Print summary
-    print_summary
-    
-    echo -e "  ${BOLD}Deployment time:${NC} ${minutes}m ${seconds}s"
+    # Final summary
+    print_header "Deployment Complete"
+    print_success "All steps completed successfully!"
+    print_info "Total deployment time: ${minutes}m ${seconds}s"
+    echo ""
+    print_message "$GREEN" "${BOLD}Next Steps:${NC}"
+    print_message "$CYAN" "  1. Visit your application URL (shown above)"
+    print_message "$CYAN" "  2. Test React Router navigation"
+    print_message "$CYAN" "  3. Verify security headers"
+    print_message "$CYAN" "  4. Check browser console for any errors"
+    echo ""
+    print_message "$YELLOW" "${BOLD}Useful Commands:${NC}"
+    print_message "$CYAN" "  View stack in AWS Console:"
+    print_message "$CYAN" "    aws cloudformation describe-stacks --stack-name $STACK_NAME"
+    echo ""
+    print_message "$CYAN" "  View CloudFront distribution:"
+    print_message "$CYAN" "    aws cloudfront list-distributions --query \"DistributionList.Items[?Comment=='$DEPLOYMENT_ID']\""
+    echo ""
+    print_message "$CYAN" "  Destroy stack when done:"
+    print_message "$CYAN" "    cd infra && npx cdk destroy"
+    echo ""
+    print_message "$GREEN" "${BOLD}✓ Deployment successful!${NC}"
     echo ""
 }
 
-# Execute main function
+################################################################################
+# Script Entry Point
+################################################################################
+
+# Trap errors
+trap 'print_error "Deployment failed at line $LINENO"' ERR
+
+# Run main function
 main "$@"
