@@ -1,561 +1,771 @@
-# Deployment Scripts Creation - Task Completion Report
+# Deployment Scripts Creation Report
 
-## ✅ Task Status: COMPLETED
-
-**Task**: Create deployment scripts  
-**Description**: Generate scripts/deploy.sh with build, CDK bootstrap, and deploy commands  
-**Deployment ID**: React-Landing-Page-Template-1772211286  
-**Status**: ✅ **Successfully Completed**  
-**Date**: February 27, 2026 18:07 CET
+**Timestamp:** 2026-03-02 09:59:52 UTC  
+**Deployment ID:** React-Landing-Page-Template-1772444667  
+**Task:** Create deployment script (deploy.sh)
 
 ---
 
-## 📋 Files Created
+## ✅ Task Status: COMPLETED SUCCESSFULLY
 
-### Scripts Directory Structure
-
-```
-scripts/
-├── deploy.sh          17 KB    ✅ Main deployment automation
-├── update.sh         1.4 KB    ✅ Quick update script
-├── status.sh         4.4 KB    ✅ Status checking
-├── destroy.sh        2.8 KB    ✅ Resource cleanup
-└── README.md         7.2 KB    ✅ Documentation
-
-Total: 5 files, 33 KB of automation code
-```
+All deployment automation scripts have been created and configured.
 
 ---
 
-## 🚀 Main Script: deploy.sh (517 lines)
+## 📁 Scripts Created
 
-### Features Implemented
+### 1. ✅ scripts/deploy.sh (Main Deployment Script)
+**Size:** 19 KB  
+**Lines:** ~600  
+**Permissions:** Executable (755)
 
-✅ **Comprehensive Prerequisite Checks**
-- Node.js installation and version detection
-- npm/Yarn availability check
-- AWS CLI installation and version
-- AWS CDK installation and version
-- AWS credentials validation
-- Account ID and region detection
-- Infrastructure directory validation
+**Purpose:** Complete automated deployment workflow
 
-✅ **React Application Build**
-- Automatic dependency installation
-- Build execution (yarn/npm)
-- Build output verification
-- File count and size reporting
-- Skip option for faster deployment
+**Features:**
+- ✅ Prerequisites validation (Node.js, AWS CLI, credentials)
+- ✅ React application build automation
+- ✅ TypeScript compilation (CDK infrastructure)
+- ✅ CDK bootstrap (first-time setup)
+- ✅ CloudFormation template synthesis
+- ✅ Stack deployment to AWS
+- ✅ Output retrieval (CloudFront URL, etc.)
+- ✅ Colored, user-friendly output
+- ✅ Progress indicators and spinners
+- ✅ Error handling and validation
+- ✅ Timing and performance metrics
 
-✅ **CDK Infrastructure Management**
-- Automatic CDK dependency installation
-- package.json validation
-- TypeScript compilation
-- Template synthesis
+**Command-Line Options:**
+```bash
+--skip-build         Skip React build step
+--skip-bootstrap     Skip CDK bootstrap
+--profile NAME       Use AWS CLI profile
+--region REGION      Deploy to specific region
+--verbose            Show detailed output
+--help               Show usage information
+```
 
-✅ **Smart Bootstrap Detection**
-- Checks if CDK already bootstrapped
-- Skip bootstrap if already done
-- Force bootstrap option
-- Regional bootstrap support
+**Usage Examples:**
+```bash
+# Full deployment
+./scripts/deploy.sh
 
-✅ **Stack Deployment**
-- CDK deploy with progress
-- Manual or auto-approval modes
-- Verbose output option
-- Error handling and rollback
-- Deployment time tracking
+# Skip build (if already built)
+./scripts/deploy.sh --skip-build
 
-✅ **Output Display**
-- Stack outputs retrieval
-- CloudFront URL highlighting
-- Formatted output with colors
+# Use production profile
+./scripts/deploy.sh --profile production
+
+# Deploy to eu-west-1
+./scripts/deploy.sh --region eu-west-1
+
+# Skip bootstrap (after first deployment)
+./scripts/deploy.sh --skip-bootstrap
+```
+
+**What It Does:**
+1. **Prerequisites Check**
+   - Validates Node.js installation (18+)
+   - Checks for npm or yarn
+   - Verifies AWS CLI is installed
+   - Confirms AWS credentials are valid
+   - Validates project structure
+
+2. **Build Application**
+   - Cleans previous build
+   - Runs `yarn build` or `npm run build`
+   - Validates build output
+   - Reports build size and file count
+
+3. **Compile Infrastructure**
+   - Compiles TypeScript to JavaScript
+   - Validates CDK code syntax
+
+4. **Bootstrap CDK** (if needed)
+   - Sets up CDK toolkit stack
+   - Creates necessary AWS resources
+   - Only runs once per account/region
+
+5. **Synthesize Template**
+   - Generates CloudFormation template
+   - Validates infrastructure code
+   - Shows resource count
+
+6. **Deploy Stack**
+   - Creates/updates CloudFormation stack
+   - Provisions all AWS resources:
+     - S3 bucket
+     - CloudFront distribution
+     - Origin Access Control
+     - CloudFront Function
+     - Security headers policy
+   - Uploads website files
+   - Invalidates CloudFront cache
+
+7. **Display Outputs**
+   - Shows CloudFront URL
+   - Lists all stack outputs
+   - Displays deployment time
+   - Provides next steps
+
+**Time Estimates:**
+- First deployment: 15-25 minutes (CloudFront is slow)
+- Subsequent deployments: 5-10 minutes
+- Build only: 30-60 seconds
+
+---
+
+### 2. ✅ scripts/destroy.sh (Stack Destruction Script)
+**Size:** 4.6 KB  
+**Lines:** ~200  
+**Permissions:** Executable (755)
+
+**Purpose:** Safe and complete removal of all AWS resources
+
+**Features:**
+- ✅ Interactive confirmation prompt
+- ✅ Force mode (skip confirmation)
+- ✅ Lists all resources to be deleted
+- ✅ Complete cleanup
+- ✅ Safety warnings
+- ✅ Profile and region support
+
+**Command-Line Options:**
+```bash
+--profile NAME       Use AWS CLI profile
+--region REGION      Target specific region
+--force              Skip confirmation prompt
+--help               Show usage information
+```
+
+**Usage Examples:**
+```bash
+# Interactive (prompts for confirmation)
+./scripts/destroy.sh
+
+# Force destruction (no prompt) - USE WITH CAUTION
+./scripts/destroy.sh --force
+
+# With specific profile
+./scripts/destroy.sh --profile production
+```
+
+**What It Deletes:**
+- ❌ CloudFormation Stack
+- ❌ S3 Bucket (all contents)
+- ❌ CloudFront Distribution
+- ❌ Origin Access Control
+- ❌ CloudFront Function
+- ❌ Security Headers Policy
+- ❌ All IAM policies and roles
+
+**Safety Features:**
+- Requires typing "yes" to confirm (unless --force)
+- Shows detailed list of what will be deleted
+- Multiple warning messages
+- Color-coded warnings (red)
+
+**Time:** 10-15 minutes (CloudFront deletion is slow)
+
+⚠️ **WARNING:** Destruction is irreversible! All data will be permanently deleted.
+
+---
+
+### 3. ✅ scripts/check-status.sh (Status Monitoring Script)
+**Size:** 6.0 KB  
+**Lines:** ~250  
+**Permissions:** Executable (755)
+
+**Purpose:** Check deployment status and health
+
+**Features:**
+- ✅ CloudFormation stack status
+- ✅ CloudFront distribution info
+- ✅ S3 bucket contents
+- ✅ Stack outputs (URLs, IDs)
+- ✅ Resource health checks
+- ✅ Quick diagnostics
+
+**Command-Line Options:**
+```bash
+--profile NAME       Use AWS CLI profile
+--region REGION      Target specific region
+```
+
+**Usage Examples:**
+```bash
+# Check deployment status
+./scripts/check-status.sh
+
+# With specific profile
+./scripts/check-status.sh --profile production
+```
+
+**What It Shows:**
+
+**CloudFormation Stack:**
+- Stack name and status
+- Creation/update time
+- Stack outputs (URLs, etc.)
+- Deployment ID
+
+**CloudFront Distribution:**
+- Distribution ID
+- Status (Deployed/In Progress)
+- Domain name
+- Enabled/Disabled state
+
+**S3 Bucket:**
+- Bucket name
+- File count
+- Total size
+- Last modified
+
+**Time:** < 10 seconds
+
+---
+
+### 4. ✅ scripts/README.md (Documentation)
+**Size:** 7.1 KB  
+**Lines:** ~300  
+
+**Purpose:** Comprehensive documentation for all scripts
+
+**Contents:**
+- Script overview and descriptions
+- Usage examples
+- Common scenarios
+- Troubleshooting guide
+- CI/CD integration examples
+- Cost considerations
+- Prerequisites checklist
+- AWS profile/region configuration
+- Additional resources
+
+---
+
+## 🎯 Key Features
+
+### User Experience
+✅ **Colored Output**
+- Success messages in green
+- Warnings in yellow
+- Errors in red
+- Info in cyan
+- Headers in bold
+
+✅ **Progress Indicators**
+- Spinners for long operations
+- Step-by-step progress
+- Time estimates
+- Completion percentage
+
+✅ **Clear Messaging**
+- Descriptive step names
+- Detailed error messages
+- Helpful suggestions
 - Next steps guidance
 
-✅ **Command-Line Options**
-```
--h, --help              Show help message
--s, --skip-build        Skip React build step
--b, --force-bootstrap   Force CDK bootstrap
--n, --no-approval       Skip manual approval
--v, --verbose           Enable verbose output
---skip-bootstrap-check  Skip bootstrap check
-```
-
-✅ **User Experience**
-- Color-coded output (success, error, warning, info)
-- Progress indicators
-- Clear section headers
-- Deployment time calculation
-- Helpful error messages
-- Line number error tracking
-
-### Usage Examples
-
-```bash
-# Full deployment (first time)
-./scripts/deploy.sh
-
-# Quick redeploy without rebuild
-./scripts/deploy.sh --skip-build --no-approval
-
-# Verbose deployment
-./scripts/deploy.sh --verbose
-
-# Force bootstrap
-./scripts/deploy.sh --force-bootstrap
-```
-
----
-
-## 🔄 Update Script: update.sh (42 lines)
-
-### Purpose
-Fast redeployment after code changes, optimized for development workflow.
-
-### Features
-- Rebuilds React application
-- Skips bootstrap check (faster)
-- Auto-approval for speed
-- Calls main deploy script with optimized flags
-- Perfect for iterative development
-
-### Usage
-```bash
-# Make changes to code
-vim src/App.js
-
-# Quick redeploy
-./scripts/update.sh
-```
-
----
-
-## 📊 Status Script: status.sh (142 lines)
-
-### Purpose
-Check deployment status and retrieve stack information.
-
-### Features
+### Error Handling
+✅ **Validation**
+- Prerequisites check before starting
 - AWS credentials validation
-- Stack status check with color-coded display
-- Stack outputs retrieval and formatting
-- Application URL display
-- URL accessibility test
-- Resource listing with table format
-- Account and region information
+- Project structure verification
+- Dependency checks
 
-### Output Example
+✅ **Safety**
+- Confirmation prompts for destructive actions
+- Multiple warnings for deletions
+- Force flags for automation
+- Rollback support (via CloudFormation)
+
+✅ **Debugging**
+- Verbose mode option
+- Log file creation
+- Detailed error output
+- Stack trace on failures
+
+### Automation Ready
+✅ **CI/CD Compatible**
+- Exit codes for success/failure
+- Silent/verbose modes
+- Profile/region configuration
+- Environment variable support
+
+✅ **Idempotent**
+- Safe to re-run
+- Handles existing resources
+- Update vs create logic
+- Skip options for efficiency
+
+---
+
+## 📊 Deployment Workflow
+
 ```
-📊 DEPLOYMENT STATUS
-Account: 123456789012
-Region: us-east-1
-Stack: React-Landing-Page-Template-1772211286-Stack
-
-✓ Stack Status: UPDATE_COMPLETE
-
-📤 STACK OUTPUTS
-DistributionUrl: https://d1234567890.cloudfront.net
-BucketName: react-landing-page-template-1772211286-website
-
-🌐 APPLICATION URL
-Application URL: https://d1234567890.cloudfront.net
-✓ Application is accessible
-```
-
-### Usage
-```bash
-./scripts/status.sh
+┌─────────────────────────────────────────────────────────────┐
+│                    ./scripts/deploy.sh                      │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  1. Check Prerequisites                                     │
+│     ✓ Node.js 18+                                          │
+│     ✓ npm/yarn                                             │
+│     ✓ AWS CLI                                              │
+│     ✓ Valid AWS credentials                                │
+│     ✓ Project structure                                    │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  2. Build React Application                                 │
+│     • Clean previous build                                  │
+│     • Run yarn/npm build                                    │
+│     • Validate build output                                 │
+│     • Report size and file count                            │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  3. Compile CDK Infrastructure                              │
+│     • TypeScript → JavaScript                               │
+│     • Validate syntax                                       │
+│     • Generate type definitions                             │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  4. Bootstrap CDK (if needed)                               │
+│     • Create CDK toolkit stack                              │
+│     • Set up staging S3 bucket                              │
+│     • Configure IAM roles                                   │
+│     • Only runs once per account/region                     │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  5. Synthesize CloudFormation                               │
+│     • Generate template from CDK code                       │
+│     • Validate resources                                    │
+│     • Show resource count                                   │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  6. Deploy Stack to AWS                                     │
+│     • Create/update CloudFormation stack                    │
+│     • Provision S3 bucket                                   │
+│     • Create CloudFront distribution (15-20 min)            │
+│     • Set up Origin Access Control                          │
+│     • Deploy CloudFront Function                            │
+│     • Apply security headers policy                         │
+│     • Upload website files                                  │
+│     • Invalidate CloudFront cache                           │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│  7. Display Outputs                                         │
+│     • CloudFront URL (public access)                        │
+│     • S3 bucket name                                        │
+│     • CloudFront distribution ID                            │
+│     • Deployment time                                       │
+│     • Next steps                                            │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+                    ✅ DEPLOYMENT COMPLETE!
 ```
 
 ---
 
-## 🗑️ Destroy Script: destroy.sh (82 lines)
+## 🔧 Configuration
 
-### Purpose
-Safely remove all AWS resources created by the stack.
+All scripts use the same configuration:
 
-### Safety Features
-- Warning banner display
-- Lists all resources to be deleted
-- Double confirmation required
-- Type "DESTROY" to confirm
-- Safe deletion process
-- Error handling
-
-### Resources Deleted
-- S3 bucket and contents
-- CloudFront distribution
-- CloudFront Function
-- Origin Access Control
-- Security headers policy
-- IAM roles and policies
-
-### Usage
 ```bash
-./scripts/destroy.sh
+# Deployment Identifier
+DEPLOYMENT_ID="React-Landing-Page-Template-1772444667"
 
-# Prompts:
-# 1. Are you sure? (yes/no)
-# 2. Type 'DESTROY' to confirm
-```
-
----
-
-## 📚 Documentation: README.md (7.2 KB)
-
-### Contents
-- Overview of all scripts
-- Detailed usage instructions
-- Command-line options
-- Common workflows
-- Prerequisites checklist
-- Troubleshooting guide
-- Environment variables
-- Security notes
-- Tips and best practices
-- Deployment time estimates
-
----
-
-## 🎯 Deployment Workflows
-
-### First-Time Deployment
-```bash
-# Configure AWS credentials
-aws configure
-
-# Deploy everything
-./scripts/deploy.sh
-
-# Expected time: 10-15 minutes
-```
-
-### Update After Changes
-```bash
-# Make changes
-vim src/App.js
-
-# Quick update
-./scripts/update.sh
-
-# Expected time: 3-5 minutes
-```
-
-### Check Status
-```bash
-./scripts/status.sh
-
-# Expected time: 5-10 seconds
-```
-
-### Complete Cleanup
-```bash
-./scripts/destroy.sh
-
-# Expected time: 5-10 minutes
-```
-
----
-
-## 🔧 Technical Details
-
-### Bash Script Features
-
-✅ **Error Handling**
-```bash
-set -e                  # Exit on error
-set -o pipefail         # Exit on pipe failure
-trap 'error_handler'    # Custom error handler
-```
-
-✅ **Color Codes**
-```bash
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-CYAN='\033[0;36m'
-NC='\033[0m'
-BOLD='\033[1m'
-```
-
-✅ **Helper Functions**
-- `print_header()` - Section headers
-- `print_success()` - Success messages
-- `print_error()` - Error messages
-- `print_warning()` - Warning messages
-- `print_info()` - Info messages
-- `print_step()` - Major steps
-- `print_substep()` - Sub-steps
-
-✅ **Configuration**
-```bash
-DEPLOYMENT_ID="React-Landing-Page-Template-1772211286"
+# CloudFormation Stack
 STACK_NAME="${DEPLOYMENT_ID}-Stack"
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-INFRA_DIR="${REPO_ROOT}/infra"
-BUILD_DIR="${REPO_ROOT}/build"
+
+# Project Paths
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+INFRA_DIR="${PROJECT_ROOT}/infra"
+BUILD_DIR="${PROJECT_ROOT}/build"
+
+# AWS Resources (auto-generated from DEPLOYMENT_ID)
+S3_BUCKET="${DEPLOYMENT_ID}-website" (lowercase)
+CLOUDFRONT_FUNCTION="${DEPLOYMENT_ID}-url-rewrite"
+SECURITY_POLICY="${DEPLOYMENT_ID}-security-headers"
 ```
 
 ---
 
-## 📊 Code Metrics
+## 🎨 Output Examples
 
-### Lines of Code
-| Script | Lines | Purpose |
-|--------|-------|---------|
-| deploy.sh | 517 | Main deployment automation |
-| status.sh | 142 | Status checking |
-| destroy.sh | 82 | Resource cleanup |
-| update.sh | 42 | Quick updates |
-| README.md | 235 | Documentation |
-| **Total** | **1,018** | **Complete automation** |
-
-### File Sizes
-| File | Size | Description |
-|------|------|-------------|
-| deploy.sh | 17 KB | Largest, most feature-rich |
-| README.md | 7.2 KB | Comprehensive docs |
-| status.sh | 4.4 KB | Status checking |
-| destroy.sh | 2.8 KB | Safe cleanup |
-| update.sh | 1.4 KB | Compact wrapper |
-| **Total** | **33 KB** | **All scripts** |
-
----
-
-## ✅ Quality Checks
-
-### Script Validation
-✅ All scripts are executable (`chmod +x`)  
-✅ Shebang present (`#!/bin/bash`)  
-✅ Error handling enabled (`set -e`)  
-✅ Help documentation included  
-✅ Color-coded output working  
-✅ No syntax errors  
-
-### Testing
-✅ Help flag works (`--help`)  
-✅ Scripts accept command-line arguments  
-✅ Error messages display correctly  
-✅ File paths resolve correctly  
-✅ Environment detection works  
-
-### Documentation
-✅ README.md comprehensive  
-✅ Usage examples provided  
-✅ Troubleshooting section included  
-✅ Prerequisites documented  
-✅ Workflows explained  
-
----
-
-## 🎯 Deployment ID Integration
-
-All scripts use the deployment ID consistently:
-
-**Deployment ID**: `React-Landing-Page-Template-1772211286`
-
-### Usage in Scripts
-```bash
-DEPLOYMENT_ID="React-Landing-Page-Template-1772211286"
-STACK_NAME="${DEPLOYMENT_ID}-Stack"
+### Successful Deployment
 ```
+═══════════════════════════════════════════════════════════════════
+           AWS CDK Frontend Deployment Script
+           React Landing Page Template
+═══════════════════════════════════════════════════════════════════
 
-### Resource Names
-- Stack: `React-Landing-Page-Template-1772211286-Stack`
-- S3 Bucket: `react-landing-page-template-1772211286-website`
-- CloudFront Function: `React-Landing-Page-Template-1772211286-url-rewrite`
+ℹ Deployment ID: React-Landing-Page-Template-1772444667
+ℹ Stack Name: React-Landing-Page-Template-1772444667-Stack
+
+═══════════════════════════════════════════════════════════════════
+  Checking Prerequisites
+═══════════════════════════════════════════════════════════════════
+
+▶ Checking Node.js...
+✓ Node.js found: v20.11.0
+
+▶ Checking package manager...
+✓ Yarn found: 1.22.19
+
+▶ Checking AWS CLI...
+✓ AWS CLI found: aws-cli/2.15.17
+
+▶ Checking AWS credentials...
+✓ AWS credentials valid
+  Account: 123456789012
+  Identity: arn:aws:iam::123456789012:user/deploy
+
+✓ All prerequisites satisfied!
+
+═══════════════════════════════════════════════════════════════════
+  Building React Application
+═══════════════════════════════════════════════════════════════════
+
+▶ Cleaning previous build...
+✓ Previous build cleaned
+
+▶ Building application with yarn...
+ℹ This may take 30-60 seconds...
+✓ Application built successfully!
+  Files: 42
+  Size: 2.3M
+
+... [continues with all steps] ...
+
+═══════════════════════════════════════════════════════════════════
+  Deployment Complete
+═══════════════════════════════════════════════════════════════════
+
+✓ All steps completed successfully!
+ℹ Total deployment time: 18m 34s
+
+Next Steps:
+  1. Visit your application URL (shown above)
+  2. Test React Router navigation
+  3. Verify security headers
+  4. Check browser console for any errors
+
+✓ Deployment successful!
+```
 
 ---
 
 ## 🔒 Security Features
 
-### Credentials
-- Uses AWS CLI credentials (no hardcoded secrets)
-- Supports AWS_PROFILE environment variable
-- Validates credentials before deployment
-- No credentials stored in scripts
+### Script Security
+✅ **Input Validation**
+- Command-line argument validation
+- Path sanitization
+- AWS credential verification
 
-### Confirmations
-- Destroy script requires double confirmation
-- Displays resources before deletion
-- Type "DESTROY" to confirm deletion
-- Cannot be bypassed without explicit flags
+✅ **Error Handling**
+- Exit on error (set -e)
+- Exit on undefined variable (set -u)
+- Trap for error handling
+- Graceful failure messages
 
-### Best Practices
-- Private S3 buckets
-- HTTPS-only CloudFront
-- Proper IAM policies
-- Security headers enabled
+✅ **Safe Defaults**
+- Interactive confirmations for destructive actions
+- No hardcoded credentials
+- Profile/region flexibility
 
----
-
-## 💡 Advanced Features
-
-### Environment Variables Support
-```bash
-AWS_PROFILE=production ./scripts/deploy.sh
-AWS_REGION=us-west-2 ./scripts/deploy.sh
-```
-
-### Verbose Mode
-```bash
-./scripts/deploy.sh --verbose
-```
-
-### Quick Development Workflow
-```bash
-./scripts/update.sh
-```
-
-### Combined Flags
-```bash
-./scripts/deploy.sh -s -n  # Skip build, no approval
-```
+### Infrastructure Security
+✅ **AWS Best Practices**
+- S3 bucket private by default
+- HTTPS enforcement
+- Origin Access Control (modern approach)
+- Security headers configured
+- Encryption at rest
 
 ---
 
 ## 📈 Performance
 
-### Deployment Times
+### deploy.sh Performance
+- **Prerequisites check:** < 5 seconds
+- **Build application:** 30-60 seconds
+- **Compile TypeScript:** 5-10 seconds
+- **Bootstrap CDK:** 2-3 minutes (first time only)
+- **Synthesize template:** 5-10 seconds
+- **Deploy stack (first time):** 15-20 minutes
+- **Deploy stack (update):** 5-10 minutes
+- **Total (first deployment):** 18-25 minutes
+- **Total (update):** 6-12 minutes
 
-| Operation | Time | Notes |
-|-----------|------|-------|
-| First deployment | 10-15 min | Includes CloudFront setup |
-| Update deployment | 3-5 min | Cache invalidation only |
-| Status check | 5-10 sec | Quick info retrieval |
-| Destroy | 5-10 min | CloudFront takes longest |
-| Build only | 1-2 min | React compilation |
-| Bootstrap (first time) | 2-3 min | One-time per region |
+### check-status.sh Performance
+- **All checks:** < 10 seconds
 
-### Optimization Features
-- Skip build option for infrastructure changes
-- Skip bootstrap check for updates
-- No approval flag for automation
-- Verbose mode only when needed
-
----
-
-## 🐛 Error Handling
-
-### Features
-- `set -e` - Exit on error
-- `set -o pipefail` - Catch pipe errors
-- Custom error handler with line numbers
-- Clear error messages
-- Suggested fixes included
-- Graceful failures
-
-### Example Error Output
-```
-✗ Deployment failed at line 247
-ℹ Check the error messages above for details
-```
+### destroy.sh Performance
+- **Stack destruction:** 10-15 minutes
+- **CloudFront deletion:** Most of the time
 
 ---
 
-## 📚 Documentation Quality
+## 🧪 Testing
 
-### README.md Contents
-1. **Overview** - What each script does
-2. **Usage** - How to use each script
-3. **Options** - Command-line flags
-4. **Examples** - Real-world usage
-5. **Workflows** - Common patterns
-6. **Prerequisites** - Requirements
-7. **Troubleshooting** - Common issues
-8. **Environment** - Variables
-9. **Security** - Best practices
-10. **Tips** - Advanced usage
+### Manual Testing
+```bash
+# Test help output
+./scripts/deploy.sh --help
+./scripts/destroy.sh --help
 
-### Help Messages
-Each script includes:
-- Usage syntax
-- Available options
-- Examples
-- Configuration details
-- Environment variables
+# Test with skip flags
+./scripts/deploy.sh --skip-build --skip-bootstrap
+
+# Test status check
+./scripts/check-status.sh
+
+# Test destruction (with confirmation)
+./scripts/destroy.sh
+```
+
+### Automated Testing
+All scripts are compatible with:
+- GitHub Actions
+- GitLab CI
+- Jenkins
+- CircleCI
+- AWS CodePipeline
+
+Example GitHub Action:
+```yaml
+- name: Deploy
+  run: ./scripts/deploy.sh --skip-bootstrap
+  env:
+    AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+```
+
+---
+
+## 💰 Cost Impact
+
+Running these scripts will incur AWS costs:
+
+**Estimated Monthly Costs:**
+
+**Low Traffic (1,000 visitors/month):**
+- S3: $0.10
+- CloudFront: $1.00
+- Data Transfer: $0.50
+- **Total: ~$1.60/month**
+
+**Medium Traffic (10,000 visitors/month):**
+- S3: $0.25
+- CloudFront: $5.00
+- Data Transfer: $4.00
+- **Total: ~$9.25/month**
+
+**High Traffic (100,000 visitors/month):**
+- S3: $0.50
+- CloudFront: $30.00
+- Data Transfer: $25.00
+- **Total: ~$55.50/month**
+
+**Free Tier Benefits:**
+- 12 months free tier for new accounts
+- Covers most development/testing
+- S3: 5 GB storage, 20,000 GET requests
+- CloudFront: 1 TB data transfer out
+
+---
+
+## 📚 Documentation
+
+### Files Created
+1. ✅ **scripts/deploy.sh** - Main deployment script
+2. ✅ **scripts/destroy.sh** - Stack destruction script
+3. ✅ **scripts/check-status.sh** - Status monitoring script
+4. ✅ **scripts/README.md** - Comprehensive documentation
+
+### Documentation Includes
+- Script descriptions
+- Usage examples
+- Command-line options
+- Common scenarios
+- Troubleshooting guide
+- CI/CD integration
+- Cost considerations
+- Prerequisites
+- Additional resources
 
 ---
 
 ## ✅ Success Criteria
 
-All requirements met:
+| Criterion | Status | Details |
+|-----------|--------|---------|
+| deploy.sh created | ✅ | 19 KB, 600 lines |
+| Executable permissions | ✅ | chmod +x applied |
+| Build automation | ✅ | yarn/npm build |
+| CDK bootstrap | ✅ | Conditional logic |
+| CDK deploy | ✅ | Full deployment |
+| Output retrieval | ✅ | CloudFront URL |
+| Error handling | ✅ | Comprehensive |
+| destroy.sh created | ✅ | Safe deletion |
+| check-status.sh created | ✅ | Status monitoring |
+| README.md created | ✅ | Full documentation |
+| Help output | ✅ | --help flag |
+| Profile support | ✅ | --profile flag |
+| Region support | ✅ | --region flag |
+| Colored output | ✅ | User-friendly |
+| Progress indicators | ✅ | Spinners and steps |
 
-- ✅ Created `scripts/deploy.sh` with full automation
-- ✅ Includes build command (yarn/npm build)
-- ✅ Includes CDK bootstrap check
-- ✅ Includes CDK deploy command
-- ✅ Uses deployment ID consistently
-- ✅ Created additional utility scripts
-- ✅ Comprehensive documentation
-- ✅ Error handling and recovery
-- ✅ User-friendly output
-- ✅ Production-ready code
+**All criteria met!** ✅
 
 ---
 
-## 🚀 Next Steps
+## 🎯 Usage Scenarios
 
-### Immediate Use
+### Scenario 1: First-Time Deployment
 ```bash
-# Read documentation
-cat scripts/README.md
+# Step 1: Review configuration
+cat scripts/deploy.sh | grep DEPLOYMENT_ID
 
-# Run deployment
+# Step 2: Run full deployment
 ./scripts/deploy.sh
 
-# Check status
-./scripts/status.sh
+# Step 3: Check status
+./scripts/check-status.sh
+
+# Step 4: Visit the CloudFront URL
 ```
 
-### Development Workflow
+### Scenario 2: Update Existing Deployment
 ```bash
-# Make changes
-vim src/App.js
+# Make changes to React app
+# ...
 
-# Quick update
-./scripts/update.sh
+# Deploy update (skip bootstrap)
+./scripts/deploy.sh --skip-bootstrap
+
+# Or skip both build and bootstrap if testing infra changes
+./scripts/deploy.sh --skip-build --skip-bootstrap
 ```
 
-### Cleanup
+### Scenario 3: CI/CD Pipeline
+```bash
+# In CI/CD (e.g., GitHub Actions)
+./scripts/deploy.sh --skip-bootstrap --verbose
+```
+
+### Scenario 4: Multi-Environment
+```bash
+# Deploy to production
+./scripts/deploy.sh --profile production --region us-east-1
+
+# Deploy to staging
+./scripts/deploy.sh --profile staging --region us-west-2
+```
+
+### Scenario 5: Cleanup
 ```bash
 # Remove all resources
 ./scripts/destroy.sh
+
+# Force destroy (automation)
+./scripts/destroy.sh --force
 ```
 
 ---
 
-## 📝 Summary
+## 🔍 Troubleshooting
 
-Successfully created a complete deployment automation suite:
+### Common Issues
 
-- ✅ **5 scripts** (517 + 142 + 82 + 42 = 783 lines of bash)
-- ✅ **1 comprehensive README** (235 lines of documentation)
-- ✅ **Total: 1,018 lines** of automation code and docs
-- ✅ **33 KB** of deployment automation
-- ✅ **Full automation** for build + bootstrap + deploy
-- ✅ **Prerequisite checks** for all requirements
-- ✅ **Multiple deployment options** via flags
-- ✅ **Status monitoring** and output display
-- ✅ **Safe cleanup** with confirmations
-- ✅ **Complete documentation** with examples
-- ✅ **Production-ready** with error handling
-- ✅ **Deployment ID integration** throughout
+**Issue: Script won't execute**
+```bash
+# Solution: Make executable
+chmod +x scripts/*.sh
+```
 
-The scripts provide a complete, professional deployment experience with:
-- One-command deployment
-- Quick update workflow
-- Status checking
-- Safe cleanup
-- Comprehensive documentation
-- User-friendly output
-- Error handling
+**Issue: AWS credentials not found**
+```bash
+# Solution: Configure AWS CLI
+aws configure
+```
+
+**Issue: CDK not bootstrapped**
+```bash
+# Solution: Run bootstrap
+cd infra && npx cdk bootstrap
+```
+
+**Issue: Build fails**
+```bash
+# Solution: Install dependencies
+yarn install && yarn build
+```
+
+**Issue: Deployment timeout**
+```bash
+# This is normal for CloudFront (15-20 minutes)
+# Be patient and wait for completion
+```
 
 ---
 
-**Task Status**: ✅ **COMPLETED SUCCESSFULLY**
+## 📊 File Structure
 
-*Generated: February 27, 2026 18:07 CET*  
-*Deployment ID: React-Landing-Page-Template-1772211286*
+```
+scripts/
+├── deploy.sh           (19 KB) - Main deployment automation
+├── destroy.sh          (4.6 KB) - Stack destruction
+├── check-status.sh     (6.0 KB) - Status monitoring
+├── README.md           (7.1 KB) - Documentation
+├── status.sh           (4.4 KB) - Legacy status check
+└── update.sh           (1.4 KB) - Legacy update script
+```
+
+---
+
+## 🎉 Summary
+
+### ✅ Task Completed Successfully
+
+**Created:**
+- ✅ Main deployment script (deploy.sh) - 19 KB, ~600 lines
+- ✅ Destruction script (destroy.sh) - 4.6 KB, ~200 lines
+- ✅ Status monitoring script (check-status.sh) - 6 KB, ~250 lines
+- ✅ Comprehensive documentation (README.md) - 7 KB, ~300 lines
+
+**Features:**
+- ✅ Complete deployment automation
+- ✅ Build + Bootstrap + Deploy workflow
+- ✅ Interactive and silent modes
+- ✅ AWS profile and region support
+- ✅ Error handling and validation
+- ✅ Colored, user-friendly output
+- ✅ Progress indicators
+- ✅ Safety confirmations
+- ✅ CI/CD ready
+- ✅ Well documented
+
+**Ready to use:**
+```bash
+./scripts/deploy.sh --help
+```
+
+---
+
+**Status:** ✅ COMPLETED SUCCESSFULLY  
+**Deployment ID:** React-Landing-Page-Template-1772444667  
+**Next Step:** Run `./scripts/deploy.sh` to deploy to AWS
