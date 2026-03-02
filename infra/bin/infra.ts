@@ -6,7 +6,7 @@ import * as path from 'path';
 const app = new cdk.App();
 
 // Deployment configuration
-const deploymentId = 'React-Landing-Page-Template-1772211286';
+const deploymentId = 'React-Landing-Page-Template-1772444667';
 const buildOutputPath = path.join(__dirname, '../../build');
 
 // Create the frontend stack with deployment ID
