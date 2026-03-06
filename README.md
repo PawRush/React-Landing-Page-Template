@@ -32,3 +32,48 @@ If you need the contact form to work, you also need to create an EmailJS account
 <a href="https://www.free-css.com/assets/files/free-css-templates/preview/page234/interact/">Free-CSS.com </a>
 
 ##### Issaaf kattan
+
+---
+
+## 🚀 Deployment
+
+This project is deployed to AWS (S3 + CloudFront) via AWS CDK.
+
+### Live URL
+
+**https://d2vx8woe2q2l0z.cloudfront.net**
+
+### AWS Resources
+
+| Resource | Value |
+|---|---|
+| **CloudFormation Stack** | `React-Landing-Page-Template-1772802500` |
+| **S3 Bucket** | `react-landing-page-template-1772802500` |
+| **CloudFront Distribution ID** | `EEUTL393O8QL7` |
+| **AWS Region** | `us-east-1` |
+
+### Deploy Command
+
+```bash
+# Build and deploy to S3 + CloudFront
+npm run build
+
+# Sync hashed assets (immutable, long-lived cache)
+aws s3 sync build/ s3://react-landing-page-template-1772802500/ \
+  --delete \
+  --exclude "index.html" --exclude "*.json" \
+  --cache-control "public, max-age=31536000, immutable"
+
+# Sync entry points (always revalidated)
+aws s3 sync build/ s3://react-landing-page-template-1772802500/ \
+  --exclude "*" \
+  --include "index.html" --include "*.json" \
+  --cache-control "no-cache, no-store, must-revalidate"
+
+# Invalidate CloudFront cache
+aws cloudfront create-invalidation \
+  --distribution-id EEUTL393O8QL7 \
+  --paths "/*"
+```
+
+> See [DEPLOYMENT.md](./DEPLOYMENT.md) for full deployment details, infrastructure overview, and teardown instructions.
