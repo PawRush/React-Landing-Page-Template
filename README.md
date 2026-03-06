@@ -32,3 +32,42 @@ If you need the contact form to work, you also need to create an EmailJS account
 <a href="https://www.free-css.com/assets/files/free-css-templates/preview/page234/interact/">Free-CSS.com </a>
 
 ##### Issaaf kattan
+
+## 🚀 Deployment
+
+This project is deployed to **AWS** (S3 + CloudFront) using AWS CDK.
+
+### 🌐 Live URL
+
+https://d17v76e5om51wu.cloudfront.net
+
+### AWS Resources
+
+| Resource | Value |
+|----------|-------|
+| **Stack Name** | `React-Landing-Page-Template-1772787880` |
+| **S3 Bucket** | `react-landing-page-template-1772787880` |
+| **CloudFront Distribution ID** | `E7DHJD8OZ21Y7` |
+| **AWS Region** | `us-east-1` |
+
+### Deploy Command
+
+```bash
+# Install dependencies & build
+yarn install --frozen-lockfile && yarn build
+
+# Sync to S3
+aws s3 sync build/ s3://react-landing-page-template-1772787880/ \
+  --exclude "index.html" --exclude "*.json" \
+  --cache-control "public, max-age=31536000, immutable" --delete
+aws s3 sync build/ s3://react-landing-page-template-1772787880/ \
+  --exclude "*" --include "index.html" --include "*.json" \
+  --cache-control "no-cache, no-store, must-revalidate"
+
+# Invalidate CloudFront cache
+aws cloudfront create-invalidation \
+  --distribution-id E7DHJD8OZ21Y7 \
+  --paths "/*"
+```
+
+> See [DEPLOYMENT.md](./DEPLOYMENT.md) for full deployment details and teardown instructions.
