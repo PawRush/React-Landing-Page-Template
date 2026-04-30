@@ -38,13 +38,17 @@ fi
 
 "${DEPLOY_CMD[@]}"
 
-FRONTEND_URL=$(aws cloudformation describe-stacks \
+REGION="${CDK_DEFAULT_REGION:-us-east-1}"
+
+FRONTEND_URL=$(AWS_PAGER="" aws cloudformation describe-stacks \
     --stack-name "LandingPageFrontend-${ENVIRONMENT}" \
+    --region "$REGION" \
     --query 'Stacks[0].Outputs[?OutputKey==`WebsiteURL`].OutputValue' \
     --output text)
 
-DISTRIBUTION_ID=$(aws cloudformation describe-stacks \
+DISTRIBUTION_ID=$(AWS_PAGER="" aws cloudformation describe-stacks \
     --stack-name "LandingPageFrontend-${ENVIRONMENT}" \
+    --region "$REGION" \
     --query 'Stacks[0].Outputs[?OutputKey==`DistributionId`].OutputValue' \
     --output text)
 
