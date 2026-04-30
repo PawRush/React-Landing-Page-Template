@@ -5,7 +5,7 @@ app_name: LandingPage
 app_type: Frontend Application (React SPA)
 branch: deploy-to-aws-20260430_103125-kamielw
 created: 2026-04-30T10:31:00Z
-last_updated: 2026-04-30T10:42:00Z
+last_updated: 2026-04-30T10:48:00Z
 ---
 
 # Deployment Plan: LandingPage
@@ -31,9 +31,9 @@ Coding Agents should follow this Deployment Plan, and validate previous progress
 - [x] Update DEPLOYMENT_PLAN.md
 
 ## Phase 3: Deploy and Validate
-- [ ] Step 10: Execute CDK Deployment
-- [ ] Step 11: Validate CloudFormation Stack
-- [ ] Update DEPLOYMENT_PLAN.md
+- [x] Step 10: Execute CDK Deployment
+- [x] Step 11: Validate CloudFormation Stack
+- [x] Update DEPLOYMENT_PLAN.md
 
 ## Phase 4: Update Documentation
 - [ ] Step 12: Finalize Deployment Plan
@@ -46,10 +46,12 @@ Coding Agents should follow this Deployment Plan, and validate previous progress
 - Build Command: npm run build
 - Output Directory: build/
 - Base Path: /
-- Deployment URL: [after completion]
-- Stack name: [after creation]
-- Distribution ID: [after creation]
-- Bucket Name: [after creation]
+- Deployment URL: https://d1o27ewrgl136k.cloudfront.net
+- Stack name: LandingPageFrontend-preview-kamielw
+- Distribution ID: E1QKD5H92LA03B
+- Bucket Name: landingpagefrontend-preview-cftos3s3bucketcae9f2be-qf4undme0fgn
+- Region: eu-central-1
+- Deployment Timestamp: 2026-04-30T10:45:00Z
 
 ## Recovery Guide
 
