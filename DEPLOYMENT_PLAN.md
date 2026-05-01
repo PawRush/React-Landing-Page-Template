@@ -49,9 +49,9 @@
 - [x] Step 8: Create deployment script (scripts/deploy.sh)
 - [x] Step 9: Validate CDK synth (successful)
 
-### Phase 3: Deploy and Validate
-- [ ] Step 10: Execute CDK deployment
-- [ ] Step 11: Validate CloudFormation stack
+### Phase 3: Deploy and Validate ✅
+- [x] Step 10: Execute CDK deployment (successful in 295s)
+- [x] Step 11: Validate CloudFormation stack (all checks passed)
 
 ### Phase 4: Update Documentation
 - [ ] Step 12: Finalize deployment plan
@@ -63,4 +63,17 @@ None yet.
 
 ## Deployment Details
 
-TBD
+**Stack Name**: ReactLandingFrontend-preview-kamielw  
+**Region**: eu-central-1  
+**Status**: CREATE_COMPLETE  
+**Deployment Date**: 2026-05-01 12:32 PM
+
+**URLs and IDs**:
+- Website URL: https://d23n9grgjvdbn7.cloudfront.net
+- CloudFront Distribution ID: EQEPN0AYX8175
+- CloudFront Domain: d23n9grgjvdbn7.cloudfront.net
+
+**S3 Buckets**:
+- Content Bucket: reactlandingfrontend-previe-cftos3s3bucketcae9f2be-u0yhgou7ldcp
+- S3 Log Bucket: reactlandingfrontend-prev-cftos3s3loggingbucket64b-rbkt8q4ssifh
+- CloudFront Log Bucket: reactlandingfrontend-prev-cftos3cloudfrontloggingb-sipbps3ocadz
