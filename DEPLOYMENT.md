@@ -1,3 +1,44 @@
+# Deployment Summary
+
+Your app is deployed to AWS! Preview URL: https://d23n9grgjvdbn7.cloudfront.net
+
+**Next Step: Automate Deployments**
+
+You're currently using manual deployment. To automate deployments from GitHub, ask your coding agent to set up AWS CodePipeline using an agent SOP for pipeline creation. Try: "create a pipeline using AWS SOPs"
+
+Services used: CloudFront, S3, CloudFormation, IAM
+
+Questions? Ask your Coding Agent:
+ - What resources were deployed to AWS?
+ - How do I update my deployment?
+
+## Quick Commands
+
+```bash
+# View deployment status
+aws cloudformation describe-stacks --stack-name "ReactLandingFrontend-preview-kamielw" --region eu-central-1 --query 'Stacks[0].StackStatus' --output text
+
+# Invalidate CloudFront cache
+aws cloudfront create-invalidation --distribution-id "EQEPN0AYX8175" --paths "/*"
+
+# View CloudFront access logs (last hour)
+aws s3 ls "s3://reactlandingfrontend-prev-cftos3cloudfrontloggingb-sipbps3ocadz/" --recursive | tail -20
+
+# Redeploy
+./scripts/deploy.sh
+```
+
+## Production Readiness
+
+For production deployments, consider:
+- WAF Protection: Add AWS WAF with managed rules (Core Rule Set, Known Bad Inputs) and rate limiting
+- CSP Headers: Configure Content Security Policy in CloudFront response headers (`script-src 'self'`, `frame-ancestors 'none'`)
+- Custom Domain: Set up Route 53 and ACM certificate
+- Monitoring: CloudWatch alarms for 4xx/5xx errors and CloudFront metrics
+- Auth Redirect URLs: If using an auth provider (Auth0, Supabase, Firebase, Lovable, etc.), add your CloudFront URL to allowed redirect URLs
+
+---
+
 # Deployment Plan
 
 **Date:** 2026-05-01  
@@ -53,13 +94,13 @@
 - [x] Step 10: Execute CDK deployment (successful in 295s)
 - [x] Step 11: Validate CloudFormation stack (all checks passed)
 
-### Phase 4: Update Documentation
-- [ ] Step 12: Finalize deployment plan
-- [ ] Step 13: Update README.md
+### Phase 4: Update Documentation ✅
+- [x] Step 12: Finalize deployment plan
+- [x] Step 13: Update README.md
 
 ## Issues
 
-None yet.
+None.
 
 ## Deployment Details
 
@@ -77,3 +118,11 @@ None yet.
 - Content Bucket: reactlandingfrontend-previe-cftos3s3bucketcae9f2be-u0yhgou7ldcp
 - S3 Log Bucket: reactlandingfrontend-prev-cftos3s3loggingbucket64b-rbkt8q4ssifh
 - CloudFront Log Bucket: reactlandingfrontend-prev-cftos3cloudfrontloggingb-sipbps3ocadz
+
+## Session Log
+
+**2026-05-01 12:17 PM** - Deployment initiated  
+**2026-05-01 12:20 PM** - Phase 1 complete: Configuration and prerequisites validated  
+**2026-05-01 12:25 PM** - Phase 2 complete: CDK infrastructure generated  
+**2026-05-01 12:32 PM** - Phase 3 complete: Successfully deployed to AWS  
+**2026-05-01 12:35 PM** - Phase 4 complete: Documentation finalized
