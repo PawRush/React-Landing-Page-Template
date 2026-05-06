@@ -7,7 +7,7 @@
 - **Stack Prefix**: LandingPage
 - **Package Manager**: npm
 - **Build Output**: build/
-- **CodeConnection ARN**: arn:aws:codeconnections:eu-central-1:189681391221:connection/ee7a600a-99ab-4b3a-bf6c-b42cc9f5a026
+- **CodeConnection ARN**: arn:aws:codeconnections:eu-central-1:189681391221:connection/f1f8b9c0-e8dd-4d8e-a691-4bd34acdc682 (LandingPage-pipeline)
 
 ## Infrastructure Detected
 - **Frontend Stack**: FrontendStack
