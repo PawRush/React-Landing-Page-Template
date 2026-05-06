@@ -1,83 +1,55 @@
----
-sop_name: deploy-frontend-app
-repo_name: React-Landing-Page-Template
-app_name: LandingPage
-app_type: Frontend Application
-branch: deploy-to-aws-20260506_150212-kamielw
-created: 2026-05-06T15:04:00Z
-last_updated: 2026-05-06T15:15:00Z
----
+# Deployment Plan
 
-# Deployment Plan: LandingPage
+## Project Information
+- **App Name**: LandingPage
+- **Repository**: PawRush/React-Landing-Page-Template
+- **Branch**: deploy-to-aws-20260506_150212-kamielw
+- **Stack Prefix**: LandingPage
+- **Package Manager**: npm
+- **Build Output**: build/
+- **CodeConnection ARN**: arn:aws:codeconnections:eu-central-1:189681391221:connection/ee7a600a-99ab-4b3a-bf6c-b42cc9f5a026
 
-Coding Agents should follow this Deployment Plan, and validate previous progress if picking up the Deployment in a new coding session.
+## Infrastructure Detected
+- **Frontend Stack**: FrontendStack
+- **Build Framework**: React (Create React App)
+- **Lambda Stack**: Not detected
+- **Secrets Required**: No
 
-**IMPORTANT**: Update this plan after EACH step completes. Mark the step `[x]` and update `last_updated` timestamp.
+## Quality Checks
+- **Lint**: ✅ Pass (eslint)
+- **Unit Tests**: ✅ Pass (test:ci)
+- **E2E Tests**: ❌ Not included (excluded per SOP)
 
-## Phase 1: Gather Context and Configure
-- [x] Step 0: Inform User of Execution Flow
-- [x] Step 1: Create Deployment Plan
-- [x] Step 2: Create Deploy Branch
-- [x] Step 3: Detect Build Configuration
-- [x] Step 4: Validate Prerequisites
-- [x] Step 5: Revisit Deployment Plan
+## Execution Status
 
-## Phase 2: Build CDK Infrastructure
-- [x] Step 6: Initialize CDK Foundation
-- [x] Step 7: Generate CDK Stack
-- [x] Step 8: Create Deployment Script
-- [x] Step 9: Validate CDK Synth
+### Phase 1: Gather Context and Configure
+- [✅] Step 0: Inform User of Execution Flow
+- [✅] Step 1: Create Deployment Plan
+- [✅] Step 2: Detect Existing Infrastructure
+  - [✅] 2.1: Detect stacks, frontend, and backend
+  - [✅] 2.2: Detect app name and git repository
+  - [✅] 2.3: Determine quality checks
+  - [ ] 2.4: User confirmation
+  - [ ] 2.5: Skip CodeConnection creation (using existing)
+  - [ ] 2.6: Ensure Production Secrets (skipped - no secrets detected)
 
-## Phase 3: Deploy and Validate
-- [x] Step 10: Execute CDK Deployment
-- [x] Step 11: Validate CloudFormation Stack
+### Phase 2: Build and Deploy Pipeline
+- [ ] Step 3: Create CDK Pipeline Stack
+- [ ] Step 4: CDK Bootstrap
+- [ ] Step 5: Deploy Pipeline
+  - [ ] 5.1: Push to remote
+  - [ ] 5.2: Verify CodeConnection authorization
+  - [ ] 5.3: Deploy pipeline stack
+  - [ ] 5.4: Trigger pipeline
+- [ ] Step 6: Monitor Pipeline
 
-## Phase 4: Update Documentation
-- [ ] Step 12: Finalize Deployment Plan
-- [ ] Step 13: Update README.md
-
-## Deployment Info
-
-- Deployment URL: https://d1o27ewrgl136k.cloudfront.net
-- Stack name: LandingPageFrontend-preview-kamielw
-- Region: eu-central-1
-- Stack Status: CREATE_COMPLETE
-- Distribution ID: E1QKD5H92LA03B
-- Distribution Domain: d1o27ewrgl136k.cloudfront.net
-- S3 Bucket: landingpagefrontend-preview-cftos3s3bucketcae9f2be-qf4undme0fgn
-- CloudFront Log Bucket: landingpagefrontend-previ-cftos3cloudfrontloggingb-qkwuqhbbrqmg
-- S3 Log Bucket: landingpagefrontend-previ-cftos3s3loggingbucket64b-qbrumnffpqcq
-- Deployment Timestamp: 2026-05-06T15:15:00Z
-
-## Build Configuration
-
-- Framework: Create React App (React SPA)
-- Package Manager: npm
-- Build Command: `npm run build`
-- Output Directory: `build/`
-- Base Path: `/` (root deployment)
-- Entry Point: `index.html`
-- CloudFront Config: SPA with error responses to `/index.html`
-- Lint Command: `npm run lint`
-
-## Recovery Guide
-
-```bash
-# Rollback
-cd infra
-npx cdk destroy "LandingPageFrontend-preview-kamielw"
-
-# Redeploy
-./scripts/deploy.sh
-```
-
-## Issues Encountered
-
-None.
+### Phase 3: Documentation
+- [ ] Step 7: Finalize Deployment Plan
+- [ ] Step 8: Update README.md
 
 ## Session Log
+- 2026-05-06: Started pipeline setup
+- 2026-05-06: Detected infrastructure and quality checks
 
-### Session 1 - 2026-05-06T15:04:00Z
-Agent: Sonnet 4.5
-Progress: Created deployment plan, created deploy branch, detected build configuration, validated prerequisites, initialized CDK foundation, generated CDK stack, created deployment script, validated CDK synth, executing CDK deployment (in progress)
-Next: Validate CloudFormation stack after deployment completes
+## Issues
+None yet.
